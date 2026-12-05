@@ -41,18 +41,6 @@ npm run local   # builds, then serves at http://127.0.0.1:4173
 
 To install it, open <http://127.0.0.1:4173>, then choose **Install app** in the header (Chrome or Edge) or **File → Add to Dock** (Safari). The installed app has shortcuts for Create, Edit, and Delete. It still needs `npm run local` running to reach GitHub.
 
-## Use the hosted copy
-
-The app is also published at <https://jackgkafaty.github.io/AgenticAutomation_CLI/>. GitHub's agent automation API doesn't accept requests straight from a web page, so the hosted copy sends them through the companion on your computer:
-
-1. In the project folder, run `npm run local`, and leave it running.
-2. Open <https://jackgkafaty.github.io/AgenticAutomation_CLI/>.
-3. On the Connect page, enter the organization. **Companion address** defaults to `http://127.0.0.1:4173`. Change it to `http://127.0.0.1:5173` if you run `npm run dev` instead.
-4. Choose **Continue**. The page checks that the companion answers before asking for a token.
-5. If the browser asks whether the site may access apps or devices on your computer, allow it.
-
-Your token still goes only from the page, through the companion on your computer, to `api.github.com`.
-
 ## Connect
 
 1. Enter the organization name, such as `octo-org`, or paste its URL, then choose **Continue**.
@@ -64,7 +52,6 @@ The token stays in the page's memory only. Refreshing the page or choosing **Sig
 
 1. Choose **Create automation**.
 2. **Configure.** Fill in the form:
-   - **Load options from.** Pick a repository you plan to deploy to. Triggers and tools are loaded from it.
    - **Basics.** Give the automation a name and choose its type. **Shared** belongs to each repository and runs as Copilot. **Personal** is yours alone and runs as you.
    - **Triggers.** Add one or more triggers. Fill in any filters, and choose the run permissions where offered.
    - **Prompt.** Write instructions in Markdown, and check them in the preview.
@@ -124,6 +111,5 @@ Create and Delete each produce a CSV report with these columns:
 | Edit or Delete doesn't list an automation you expect | It's a shared automation someone else created | Choose **Check every repository**. |
 | A repository can't be selected | It isn't eligible: archived, disabled, public, or no write access | The reason is shown on its row. Fix the repository, or leave it out. |
 | *Could not reach the local API companion. Make sure the app is still running (npm run dev).* | The dev or preview server stopped | Start `npm run dev` or `npm run local` again. |
-| *Nothing answered at http://127.0.0.1:4173…* (hosted copy) | The hosted copy can't reach the companion on your computer | Run `npm run local`, or correct **Companion address**. If the browser asked for local network access and you blocked it, allow it in the site settings. |
 | You're signed out after a refresh | Tokens are never saved | Connect again. |
 | `npm install` fails with `EALLOWREMOTE` | npm 12 refuses tarballs from your registry's storage host | Run `npm install --allow-remote=all` for that install. |

@@ -21,8 +21,6 @@ flowchart TD
 
 The token stays in the page's memory and is never saved, so refreshing the page or choosing **Sign out** signs you out. Once you're connected, the app loads every repository in the organization in the background, fetching pages in parallel.
 
-On the [GitHub Pages copy](https://jackgkafaty.github.io/AgenticAutomation_CLI/), the organization step also asks for the **Companion address** and checks that the companion on your computer answers before moving on.
-
 ### Home
 
 The home page shows three actions: **Create automation**, **Edit automation**, and **Delete automation**. The header shows the organization, who you're signed in as, a theme toggle, and **Install app** when the browser supports installing it.
@@ -31,7 +29,7 @@ The home page shows three actions: **Create automation**, **Edit automation**, a
 
 | Step | What happens |
 | --- | --- |
-| **1. Configure** | Fill in one sectioned form. Triggers and tools come from one repository you choose under **Load options from**, because GitHub reports them per repository. |
+| **1. Configure** | Fill in one sectioned form. It offers the triggers and tools GitHub lists, loaded from the organization's first eligible repository, because GitHub lists them per repository and they're the same across repositories. |
 | **2. Repositories** | Pick target repositories from the full organization list, 50 per page. Search and filter by eligibility, or select every eligible repository at once. |
 | **3. Review** | A quick check finds repositories that already have an automation with this name and type, using one paginated call. Each repository is marked **Will create**, **Already exists**, or **Blocked**. **Check every repository now** also finds shared automations other people created. You can preview the prompt and the exact request body. |
 | **4. Deploy** | Writes run one repository at a time, with a live progress bar and a per-repository results ledger. You can pause, resume, or stop, and download a CSV report when it's done. |
@@ -94,4 +92,4 @@ Automations also need Copilot cloud agent and automations enabled for the reposi
 - [List automations for user](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#list-automations-for-user) returns only automations you created. Shared automations other people created show up when you choose **Check every repository**, which takes about 6 minutes for 4,000 repositories.
 - Other people's personal automations are never visible to you.
 - Edit changes one automation at a time.
-- The app needs its API companion, because GitHub's agent automation endpoints don't accept requests made directly from a browser. That's true even for the [GitHub Pages copy](https://jackgkafaty.github.io/AgenticAutomation_CLI/), which sends its requests through the companion on your computer. [Architecture](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Architecture) has the details.
+- The app needs its API companion, because GitHub's agent automation endpoints don't accept requests made directly from a browser. [Architecture](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Architecture) has the details.

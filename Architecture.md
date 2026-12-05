@@ -12,38 +12,26 @@ flowchart LR
   subgraph companion["API companion (Vite plugin, loopback only)"]
     guard["Request guard<br/>origin · route allowlist · limits"]
   end
-  client -- "/api/github/* + Bearer token<br/>same origin at 127.0.0.1, or cross-origin from the GitHub Pages copy" --> guard
+  client -- "/api/github/* + Bearer token<br/>same origin at 127.0.0.1" --> guard
   guard -- "pinned X-GitHub-Api-Version: 2026-03-10" --> gh[("api.github.com")]
 ```
 
 ## Why there's an API companion
 
-GitHub's agent automation endpoints reject browser cross-origin requests: the CORS preflight to `/agents/*` returns `401` or `404`. So the browser can't call `api.github.com` directly. Instead, it calls paths under `/api/github/`, and a companion built into the Vite dev and preview servers forwards them ([`server/githubProxy.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/githubProxy.ts)). When the app runs locally, those calls are same-origin. The GitHub Pages copy makes them cross-origin to the companion on your computer.
+GitHub's agent automation endpoints reject browser cross-origin requests: the CORS preflight to `/agents/*` returns `401` or `404`. So the browser can't call `api.github.com` directly. Instead, it calls paths under `/api/github/`, and a companion built into the Vite dev and preview servers forwards them ([`server/githubProxy.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/githubProxy.ts)). Those calls are same-origin.
 
 The companion is deliberately narrow:
 
 | Guard | Behavior |
 | --- | --- |
 | Loopback only | The `Host` header must be `127.0.0.1`, `localhost`, or `[::1]`. |
-| Same origin, or the hosted copy | `Origin`, when present, must match the page's own origin, or be an allowed hosted copy (see [Hosted copy on GitHub Pages](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Architecture#hosted-copy-on-github-pages)). For same-origin calls, `Sec-Fetch-Site` must be `same-origin` when present. Every request must also carry the app's `X-Automation-Console` header. |
+| Same origin | `Origin`, when present, must match the page's own origin, and `Sec-Fetch-Site` must be `same-origin` when present. Every request must also carry the app's `X-Automation-Console` header. |
 | Route allowlist | Only the 12 routes in the [API reference](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/API-reference) are forwarded, each with its allowed methods and query parameters. Owner, repository, and automation ID segments are validated by pattern. Anything else is rejected before it leaves your computer. |
 | Token format | The `Authorization` header must look like a GitHub token (`Bearer` or `token`). The companion forwards it but never stores or logs it. Only writes are logged, and only their method, path, and status. |
 | Limits | Request bodies are capped at 1 MiB, and upstream calls time out after 30 seconds. |
 | Redirects | Only `GET` requests follow redirects, at most 3, and only within `api.github.com`, so the token never goes to another host. |
 | Pinned version | Every request carries `X-GitHub-Api-Version: 2026-03-10`, `Accept: application/vnd.github+json`, and the app's user agent. |
 | Response headers | Only headers the app needs are passed back: pagination (`Link`), rate limits, `Retry-After`, request ID, SSO, OAuth scopes, and accepted permissions. |
-
-## Hosted copy on GitHub Pages
-
-The same build is published at <https://jackgkafaty.github.io/AgenticAutomation_CLI/>. GitHub's agent automation endpoints reject browser cross-origin requests, so the hosted copy still needs the companion on your computer:
-
-- **Choosing where to send requests.** When the page isn't served from `127.0.0.1`, `localhost`, or `[::1]`, the client sends requests to the companion address (`http://127.0.0.1:4173` by default) instead of its own origin. The Connect page lets you change the address and checks, without a token, that the companion answers before asking for one. The address is saved in `localStorage`. It's a local URL, not a secret.
-- **Allowed origins.** The companion accepts cross-origin requests only from the origin of `package.json`'s `homepage` (`https://jackgkafaty.github.io`), plus any origins listed, comma-separated, in the `AAC_ALLOWED_ORIGINS` environment variable. The `Host` header must still be this computer, and every other guard still applies.
-- **Preflight.** The companion answers CORS preflight itself for allowed origins, with the allowed methods (`GET`, `POST`, `PATCH`, `DELETE`) and headers. It also returns `Access-Control-Allow-Private-Network: true`, which Chrome requires before a public site can reach a loopback address. Vite's built-in CORS handling is turned off so it can't answer first. Preflights from any other origin get `403`.
-- **Readable headers.** Responses to allowed origins expose `Link`, the rate-limit headers, `Retry-After`, the request ID, SSO, OAuth scopes, and accepted permissions, so pagination and error handling work cross-origin.
-- **Content Security Policy.** `connect-src` also allows `http://127.0.0.1:*` and `http://localhost:*`, and nothing else beyond the page's own origin.
-
-Browsers may ask for permission before a public site can reach apps on your computer. Chrome calls this local network access.
 
 ## Request pipeline in the browser
 
@@ -132,4 +120,3 @@ An outcome is uncertain when the connection drops or GitHub returns a `5xx` erro
 | `src/styles/` | Theme tokens, Sass mixins, and global styles |
 | `public/` | Favicon, PWA manifest, and icons |
 | `scripts/` | Icon generator (Node built-ins only) |
-| `.github/workflows/` | `deploy-pages.yml`: tests and builds on every push to `main`, then deploys the GitHub Pages copy with GitHub's Pages actions |

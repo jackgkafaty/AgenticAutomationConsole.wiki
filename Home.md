@@ -37,5 +37,3 @@ npm run dev
 ```
 
 Open <http://127.0.0.1:5173>, enter the organization name or URL, then a token. See the [user guide](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/User-guide) for token permissions.
-
-Or use the hosted copy at <https://jackgkafaty.github.io/AgenticAutomation_CLI/> while `npm run local` runs on your computer. See [Use the hosted copy](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/User-guide#use-the-hosted-copy).

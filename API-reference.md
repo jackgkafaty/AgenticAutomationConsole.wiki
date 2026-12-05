@@ -82,7 +82,7 @@ The optional **Check every repository** action adds one `GET /agents/repos/{owne
 | Behavior | Detail |
 | --- | --- |
 | Headers | `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2026-03-10`, and the `agentic-automation-console` user agent |
-| Where requests go | Locally, to the page's own origin under `/api/github/`. From the [GitHub Pages copy](https://jackgkafaty.github.io/AgenticAutomation_CLI/), to the companion address on your computer, `http://127.0.0.1:4173` by default. |
+| Where requests go | To the page's own origin under `/api/github/`, where the companion forwards them to `https://api.github.com` |
 | Page size | `per_page=100` on every list |
 | Parallel pages | When the first page's `Link` header includes a `last` page, pages 2 through last load in parallel. Otherwise the app follows `next`, reusing only the query string, because GitHub may point it at an ID-based path. [Using pagination](https://docs.github.com/en/enterprise-cloud@latest/rest/using-the-rest-api/using-pagination-in-the-rest-api?apiVersion=2026-03-10) |
 | Request rate | The browser client starts at most **12 requests per second** in total, about 720 per minute. That stays under GitHub's [secondary rate limits](https://docs.github.com/en/enterprise-cloud@latest/rest/using-the-rest-api/rate-limits-for-the-rest-api?apiVersion=2026-03-10). |
