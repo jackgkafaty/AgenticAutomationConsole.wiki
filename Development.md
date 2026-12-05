@@ -36,7 +36,7 @@ Node.js 22.12 or later is required. If npm 12 refuses tarballs from your registr
 | `src/lib/inventory.test.ts` | Grouping the user-wide automation list by repository, de-duplicating, and filtering |
 | `src/lib/listbox.test.ts` | Dropdown keyboard navigation, type-to-find, and filtering |
 | `src/pages/create/plan.test.ts` | The quick create plan, parallel pagination, and the deploy task's re-check before creating |
-| `src/pages/delete/plan.test.ts` | Delete matching and name suggestions |
+| `src/pages/delete/plan.test.ts` | Deleting selected automations by ID, and grouping the selection for review |
 
 Run everything before a commit:
 

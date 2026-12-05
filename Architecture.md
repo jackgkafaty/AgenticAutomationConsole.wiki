@@ -54,9 +54,11 @@ Reviews use [`useRepoCheck`](https://github.com/jackgkafaty/AgenticAutomation_CL
 
 The quick check returns only automations you created. The full check also finds shared automations other people created. In Create, a failed quick check falls back to the full check automatically. In Edit and Delete, a failed quick check offers **Try again** or the full check instead, so a scan of thousands of repositories never starts unprompted. While a full check runs, the quick results stay on screen, and you can stop it at any time.
 
+Edit and Delete share one automation list: [`useAutomationInventory`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/state/useAutomationInventory.ts) loads it, and [`AutomationInventoryPanel`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/pages/AutomationInventory.tsx) shows it, with one selection in Edit and any number in Delete.
+
 ## Bulk writes: the job runner
 
-[`useJobRunner`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/state/useJobRunner.ts) runs Create and Delete as a queue of per-repository tasks:
+[`useJobRunner`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/state/useJobRunner.ts) runs Create and Delete as a queue of tasks, one per repository for Create and one per selected automation for Delete:
 
 ```mermaid
 stateDiagram-v2

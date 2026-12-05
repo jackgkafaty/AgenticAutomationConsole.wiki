@@ -9,7 +9,7 @@ flowchart TD
   connect["Connect<br/>organization, then token"] --> home{"Home: All actions"}
   home --> create["Create automation<br/>Configure → Repositories → Review → Deploy"]
   home --> edit["Edit automation<br/>Automation → Edit → Review"]
-  home --> delete["Delete automation<br/>Automation → Matches → Delete"]
+  home --> delete["Delete automation<br/>Automations → Review → Delete"]
 ```
 
 ### Connect
@@ -56,11 +56,11 @@ The Configure form has five sections:
 
 | Step | What happens |
 | --- | --- |
-| **1. Automation** | Enter the exact, case-sensitive name and choose the type. Suggestions show the automations you created in the organization, with how many repositories each is in. Click one to fill in the name and type. |
-| **2. Matches** | GitHub returns every repository that has the automation, and only those repositories are listed, all selected. Untick any you want to keep. For shared automations, **Check every repository** adds ones other people created. Confirm by typing the organization name. |
-| **3. Delete** | Deletions run one repository at a time, with the same progress, pause, stop, and report controls as Deploy. |
+| **1. Automations** | The same list as Edit, with a checkbox on each row. Select any number of automations. To clear one automation from many repositories, filter by its name and choose **Select *N* matching**. **Selected** shows everything you've picked, and **Check every repository** adds shared automations other people created. |
+| **2. Review** | The selection grouped by name and type, with the repositories each one is in. Confirm by typing the organization name. |
+| **3. Delete** | Deletions run one automation at a time, with the same progress, pause, stop, and report controls as Deploy. **Delete more automations** returns to the list without the ones you deleted. |
 
-Repositories with more than one automation of that name are listed but skipped, so nothing ambiguous is deleted.
+Every row is one automation, deleted by its own ID, so automations that share a name in one repository are listed and chosen separately.
 
 ## Which repositories are eligible
 
@@ -79,7 +79,7 @@ Automations also need Copilot cloud agent and automations enabled for the reposi
 
 - **Preview first.** Nothing is written until the per-repository plan or change table is on screen.
 - **No duplicates.** Before each create, the app lists that repository's automations again and skips it if a match appeared since the review.
-- **Delete by ID only.** Each automation is fetched by ID right before it's deleted. If its name or type changed since the review, it's skipped.
+- **Delete by ID only.** Each automation is fetched by ID right before it's deleted. If it was renamed or its type changed after you selected it, it's skipped.
 - **No double writes.** If a connection drops mid-write, the app reads the current state before retrying, so a write that may have gone through isn't repeated.
 - **Typed confirmation.** Deletions need the organization name typed in first.
 - **Pauses for review.** If GitHub rejects the configuration (`422`) or reports missing permissions, the run pauses so you can stop or continue. A rejected token (`401`) stops the run.

@@ -2,7 +2,7 @@ The Agentic Automation Console is a local web app for managing [GitHub Copilot a
 
 - **Create.** Configure an automation once, then deploy it to one repository or thousands.
 - **Edit.** Change any agent automation the API returns for the organization.
-- **Delete.** Remove one automation from every repository that has it.
+- **Delete.** Pick automations from the organization's list and remove them, from one repository or many.
 
 ## Pages
 

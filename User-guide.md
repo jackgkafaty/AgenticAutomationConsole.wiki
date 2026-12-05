@@ -78,13 +78,11 @@ The token stays in the page's memory only. Refreshing the page or choosing **Sig
 
 ## Delete an automation
 
-1. Choose **Delete automation**.
-2. Type the exact name and choose the type, or click one of the suggested automations you created. Then choose **Find matches**.
-3. The list shows every repository where GitHub has that automation, all selected:
-   - Untick any repository where you want to keep it.
-   - For shared automations, **Check every repository** adds ones other people created.
-4. Type the organization name to confirm, then choose **Delete from *N* repositories**.
-5. Watch the progress, then choose **Download report (CSV)**.
+1. Choose **Delete automation**. The list shows the same agent automations as Edit.
+2. To include shared automations other people created, choose **Check every repository**.
+3. Tick the automations to delete. To remove one automation from many repositories, filter by its name, then choose **Select *N* matching**. **Selected** shows what you've picked.
+4. Choose **Review deletion** and check the list, which groups the selection by name. Type the organization name, then choose **Delete *N* automations**.
+5. Watch the progress, then choose **Download report (CSV)**. **Delete more automations** returns to the list.
 
 ## Reports
 
@@ -92,8 +90,9 @@ Create and Delete each produce a CSV report with these columns:
 
 | Column | Contents |
 | --- | --- |
+| Automation | Delete only: the automation's name |
 | Repository | `owner/name` |
-| Result | **Succeeded**, **Skipped**, **Failed**, or **Uncertain**. Repositories that weren't attempted say why, such as *Not deployed: Already exists* or *Not deleted: Not selected*. |
+| Result | **Succeeded**, **Skipped**, **Failed**, or **Uncertain**. Create also lists repositories it didn't attempt, with the reason, such as *Not deployed: Already exists*. |
 | Details | What happened, in plain language |
 | Automation ID | The created, existing, or deleted automation's ID |
 
