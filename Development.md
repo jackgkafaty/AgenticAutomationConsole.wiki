@@ -75,8 +75,8 @@ npm run typecheck && npm run lint && npm test && npm run build
 
 The app is published to GitHub Pages at <https://jackgkafaty.github.io/AgenticAutomation_CLI/>:
 
-- [`.github/workflows/deploy-pages.yml`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/.github/workflows/deploy-pages.yml) runs on every push to `main`, and can also be started by hand from the **Actions** tab. It installs with `npm ci --ignore-scripts`, runs the tests, builds, and force-pushes `dist/` (plus a `.nojekyll` file) to the `gh-pages` branch.
-- GitHub Pages serves the `gh-pages` branch from its root. To check, go to **Settings → Pages → Build and deployment**.
+- [`.github/workflows/deploy-pages.yml`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/.github/workflows/deploy-pages.yml) runs on every push to `main`, and can also be started by hand from the **Actions** tab. Its **Test and build** job installs with `npm ci --ignore-scripts`, runs the tests, builds, and uploads `dist/` as a Pages artifact. Its **Deploy** job publishes that artifact with `actions/deploy-pages` to the `github-pages` environment.
+- The repository's Pages source is **GitHub Actions**. To check, go to **Settings → Pages → Build and deployment**.
 - The same build works locally and on Pages, because the client decides at runtime whether to call its own origin or the companion on this computer. [Architecture](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Architecture#hosted-copy-on-github-pages) has the details.
 - If the hosted copy ever moves, update `homepage` in `package.json`, since that's the origin the companion trusts. To allow another origin without changing the code, set `AAC_ALLOWED_ORIGINS` (comma-separated) before `npm run local`.
 

@@ -132,4 +132,4 @@ An outcome is uncertain when the connection drops or GitHub returns a `5xx` erro
 | `src/styles/` | Theme tokens, Sass mixins, and global styles |
 | `public/` | Favicon, PWA manifest, and icons |
 | `scripts/` | Icon generator (Node built-ins only) |
-| `.github/workflows/` | `deploy-pages.yml`: tests, builds, and publishes the GitHub Pages copy on every push to `main` |
+| `.github/workflows/` | `deploy-pages.yml`: tests and builds on every push to `main`, then deploys the GitHub Pages copy with GitHub's Pages actions |
