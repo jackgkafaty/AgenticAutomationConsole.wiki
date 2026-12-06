@@ -51,7 +51,7 @@ sequenceDiagram
   App->>GH: GET …/available-triggers, …/available-tools, …/automations (source repository)
   App->>GH: GET /orgs/{org}/copilot/model-policies
   App->>GH: GET /agents/automations?type=… (quick check)
-  loop Each selected repository, one at a time
+  loop Each selected repository, up to 6 at once
     App->>GH: GET …/{repo}/automations (re-check)
     App->>GH: POST …/{repo}/automations
   end
@@ -78,7 +78,7 @@ The optional **Check every repository** action adds one `GET /agents/repos/{owne
 | Flow | Calls, in order | Writes |
 | --- | --- | --- |
 | Connect | #1, #2, then #3 in the background | None |
-| Create | #8, #9, and #6 for the source repository<br>#4<br>#5 for the quick check (#6 per repository for an optional full check)<br>Per repository: #6, then #7 | One `POST` per repository, serial |
+| Create | #8, #9, and #6 for the source repository<br>#4<br>#5 for the quick check (#6 per repository for an optional full check)<br>Per repository: #6, then #7 | One `POST` per repository, up to 6 at once |
 | View automations | #5 for the list (optional full check: #6 per repository) | None |
 | Edit | #10<br>#8, #9, and #6 for that repository<br>#4<br>#11 | One `PATCH` |
 | Run | Per selected automation: #13 | One `POST` per automation, up to 6 at once |
@@ -94,7 +94,7 @@ The optional **Check every repository** action adds one `GET /agents/repos/{owne
 | Parallel pages | When the first page's `Link` header includes a `last` page, pages 2 through last load in parallel. Otherwise the app follows `next`, reusing only the query string, because GitHub may point it at an ID-based path. [Using pagination](https://docs.github.com/en/enterprise-cloud@latest/rest/using-the-rest-api/using-pagination-in-the-rest-api?apiVersion=2026-03-10) |
 | Request rate | Every request is paced by a shared budget of 12 points a second (a read costs 1 point, a write 5) that can burst to 180 points, so no minute goes over GitHub's [secondary rate limit](https://docs.github.com/en/enterprise-cloud@latest/rest/using-the-rest-api/rate-limits-for-the-rest-api?apiVersion=2026-03-10) of 900 points. Reads settle at 12 a second and writes at 2.4 a second once the burst is spent. When GitHub reports a rate limit, every request waits until it lifts, then picks up at the steady pace. |
 | Full checks | 8 repositories in flight at once, within the same budget |
-| Writes | Deletes and runs go up to 6 at once within the budget, so a batch of about 30 finishes in seconds. Creates stay one at a time, at least 1 second apart, as [GitHub's best practices](https://docs.github.com/en/enterprise-cloud@latest/rest/using-the-rest-api/best-practices-for-using-the-rest-api?apiVersion=2026-03-10) recommend for mutating requests |
+| Writes | Creates, deletes, and runs go up to 6 at once within the budget, so a batch of about 30 finishes in seconds and bigger ones keep a pace GitHub accepts. Each task touches only its own repository and re-reads it first, so parallel writes can't duplicate anything. |
 | Rate-limit retries | The app waits for `Retry-After`, then the `X-RateLimit-Reset` time, then backs off exponentially starting at one minute, for up to 3 retries |
 | Uncertain results | A network failure or 5xx response on a create or delete is re-read before any retry, so nothing is created or deleted twice. Runs are never retried: an uncertain run is reported as unconfirmed, since a retry could start a second run. |
 | Review pauses | A `422`, or a `403` that includes `X-Accepted-GitHub-Permissions`, pauses a bulk run so you can stop or continue |

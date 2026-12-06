@@ -78,7 +78,7 @@ stateDiagram-v2
   stopped --> [*]
 ```
 
-- Deletes and runs go **up to 6 at once**; creates run **one at a time, at least 1 second apart**.
+- Creates, deletes, and runs go **up to 6 at once**, paced by the client's point budget.
 - **Pause** and a review pause hold back the next task; tasks already in flight finish first.
 - **Stop** cancels waits and pending tasks, but never a write that's already in flight.
 - After you continue past a review pause, later rejections in the same run don't pause it again.

@@ -44,7 +44,7 @@ The landing page. It shows the app's logo and what the app does, with **View aut
 | **1. Configure** | Fill in one form laid out like GitHub's own New automation page. It offers the triggers and tools GitHub lists, loaded from the organization's first eligible repository, because GitHub lists them per repository and they're the same across repositories. |
 | **2. Repositories** | Pick target repositories from the full organization list, 50 per page. Search and filter by eligibility, or select every eligible repository at once. |
 | **3. Review** | A quick check finds repositories that already have an automation with this name and type, using one paginated call. Each repository is marked **Will create**, **Already exists**, or **Blocked**. **Check every repository now** also finds shared automations other people created. You can preview the prompt and the exact request body. |
-| **4. Deploy** | Writes run one repository at a time, with a live progress bar and a per-repository results ledger. You can pause, resume, or stop, and download a CSV report when it's done. |
+| **4. Deploy** | Writes go to up to 6 repositories at once, paced to stay within GitHub's rate limits, with a live progress bar and a per-repository results ledger. You can pause, resume, or stop, and download a CSV report when it's done. |
 
 The form follows GitHub's New automation page:
 
@@ -108,7 +108,7 @@ Automations also need Copilot cloud agent and automations enabled for the reposi
 - **Runs aren't retried.** A run whose connection dropped is reported as unconfirmed instead of started again, since a retry could start a second run. A usage-limit response (`409`) stops the batch.
 - **Typed confirmation.** Deletions need the organization name typed in first.
 - **Pauses for review.** If GitHub rejects the configuration (`422`) or reports missing permissions, the run pauses so you can stop or continue. A rejected token (`401`) stops the run.
-- **Rate-limit aware.** Every request shares a budget that stays under GitHub's secondary rate limit, creates are spaced at least a second apart, and a rate-limit response holds every request until it lifts.
+- **Rate-limit aware.** Every request shares a budget that stays under GitHub's secondary rate limit, and a rate-limit response holds every request until it lifts.
 - **Full report.** Every run ends with a per-repository ledger and a CSV report.
 
 ## Good to know
