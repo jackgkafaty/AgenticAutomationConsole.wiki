@@ -84,7 +84,7 @@ Every row is one automation, run or deleted by its own ID, so automations that s
 
 ### Repositories
 
-Every repository the token can see, 50 per page, with its visibility, your access, its last push, its **Branch protection** (**Yes** when any branch is protected by a classic branch protection rule or a ruleset), and whether it can hold automations. Search by name, and filter by eligibility. Branch protection is checked for the rows on screen and remembered for the session; **Unknown** means the token can't read the repository's branches.
+Every repository the token can see, 50 per page, with its visibility, your access, its last push, its **Branch protection** (**Yes** when any branch is protected by a classic branch protection rule or a ruleset), and whether it can hold automations. Search by name, filter by eligibility, and filter by **Branch protection: Yes** or **No** with the button next to the search box. Branch protection is checked for the rows on screen and remembered for the session; **Unknown** means the token can't read the repository's branches. The filter checks every matching repository in the background, so the list fills in as results arrive, and selecting all waits until the check finishes.
 
 ### Letting Copilot bypass branch protection
 

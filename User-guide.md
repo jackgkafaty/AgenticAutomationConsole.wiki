@@ -58,7 +58,7 @@ The token stays in the page's memory only. Refreshing the page or choosing **Sig
    - **Permissions.** Choose tools, who can start event-triggered runs, and whether continuous history is on.
 
    Choose **Choose repositories**. Any problems are highlighted, and the page scrolls to the first one.
-3. **Repositories.** Search, filter, and tick repositories, 50 per page. To deploy everywhere, choose **Select all *N* eligible**, then **Continue**.
+3. **Repositories.** Search, filter, and tick repositories, 50 per page. To target only protected repositories, set **Branch protection** to **Yes** next to the search box. To deploy everywhere, choose **Select all *N* eligible**, then **Continue**.
 4. **Review.** The plan marks each repository **Will create**, **Already exists**, or **Blocked**:
    - To include shared automations other people created, choose **Check every repository now**.
    - Expand **Prompt** or **API request** to see exactly what will be sent.
