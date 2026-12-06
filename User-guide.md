@@ -77,7 +77,7 @@ Open **Agent Automation**, or choose **View automations** on Overview. The list 
 1. Choose **Edit** on its row, or its name.
 2. Change what you need, then choose **Review changes**.
 3. Check the before-and-after table, then choose **Save changes**. Only the changed fields are sent.
-   - If the repository has branch protection, turn on **Add Copilot cloud agent to the bypass list** to apply it when you save. With no other changes, the button reads **Add to the bypass list**.
+   - If the repository has rulesets, **Copilot cloud agent on the bypass list** shows whether the agent is already on them. Switch it on to add the agent, or off to remove it; the change applies when you save. With no other changes, the button reads **Add to the bypass list** or **Remove from the bypass list**.
 
 ### Run some
 
