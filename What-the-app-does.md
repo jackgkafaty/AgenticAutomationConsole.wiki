@@ -65,7 +65,7 @@ One list of the agent automations GitHub returns for the organization, so only r
 | Step | What happens |
 | --- | --- |
 | **1. Edit** | The same sectioned form as Create, filled in with the automation's current configuration, including its prompt. The type can't be changed after creation. |
-| **2. Review** | A before-and-after table of every changed field, and the exact `PATCH` request. Only changed fields are sent, and saved changes show in the list right away. When the repository has rulesets, Review also shows **Copilot cloud agent on the bypass list**, switched on if the agent is already on every one of the repository's rulesets. Changing it adds or removes the agent when you save, even with no other changes. |
+| **2. Review** | A before-and-after table of every changed field, and the exact `PATCH` request. Trigger changes are listed setting by setting, such as **Configured tools can change: Anything in this repository → Triggering item only**. Only changed fields are sent, and saved changes show in the list right away. Right before saving, the app reads the automation again: if someone else changed a field this edit would replace since you opened it, nothing is saved, their changes are shown, and **Start from the latest version** reloads the editor. If someone else saves at the very same moment, the result says which of their fields the save replaced. When the repository has rulesets, Review also shows **Copilot cloud agent on the bypass list**, switched on if the agent is already on every one of the repository's rulesets. Changing it adds or removes the agent when you save, even with no other changes. |
 
 ### Run
 

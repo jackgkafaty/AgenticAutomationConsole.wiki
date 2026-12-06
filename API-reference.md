@@ -26,6 +26,9 @@ The app talks only to the [GitHub REST API](https://docs.github.com/en/enterpris
 | 17 | `PUT` | `/repos/{owner}/{repo}/rulesets/{ruleset_id}` | Sends only `bypass_actors`: the list it read with Copilot cloud agent added (`Integration`, app ID 1143301, `always`) or, in Edit, removed. The rest of the ruleset stays as it is. | Create (deploy) and Edit (save), with the Copilot cloud agent bypass | [Update a repository ruleset](https://docs.github.com/en/enterprise-cloud@latest/rest/repos/rules?apiVersion=2026-03-10#update-a-repository-ruleset) |
 | 18 | `GET`, `PUT` | `/orgs/{org}/rulesets/{ruleset_id}` | The same for an organization ruleset, once per deploy however many repositories it covers. Only when **Also change organization rulesets** is ticked. | Create (deploy, with the Copilot bypass on) | [Organization rulesets](https://docs.github.com/en/enterprise-cloud@latest/rest/orgs/rules?apiVersion=2026-03-10) |
 | 19 | `GET`, `PUT` | `/enterprises/{enterprise}/rulesets/{ruleset_id}` | The same for an enterprise ruleset, once per run. Only when **Also change enterprise rulesets** is ticked. | Create (deploy) and Edit (save), with the Copilot bypass on | [Enterprise rulesets](https://docs.github.com/en/enterprise-cloud@latest/rest/enterprise-admin/rules?apiVersion=2026-03-10) |
+| 20 | `GET` | `/repos/{owner}/{repo}/rulesets/{ruleset_id}/history`, `/orgs/{org}/rulesets/{ruleset_id}/history`, `/enterprises/{enterprise}/rulesets/{ruleset_id}/history` | Reads the ruleset's newest versions right before and right after each bypass list write. A version saved between the one the app read and its own came from someone else at the same moment, and was undone by the app's write. If the history can't be read first, the bypass list isn't changed. | Create (deploy) and Edit (save), with the Copilot cloud agent bypass | [Get repository ruleset history](https://docs.github.com/en/enterprise-cloud@latest/rest/repos/rules?apiVersion=2026-03-10#get-repository-ruleset-history) |
+| 21 | `GET` | `…/rulesets/{ruleset_id}/history/{version_id}` (repository, organization, or enterprise) | Reads the bypass list of that other version, so the app can write the list again with their change kept, such as a team they removed. | Create (deploy) and Edit (save), only after a same-moment change | [Get repository ruleset version](https://docs.github.com/en/enterprise-cloud@latest/rest/repos/rules?apiVersion=2026-03-10#get-repository-ruleset-version) |
+| 22 | `GET` | `/agents/repos/{owner}/{repo}/automations/{automation_id}/revisions?per_page=30` | Reads the automation's newest revisions right before and right after saving an edit, to report any change someone else saved at the same moment, with the fields the save replaced. | Edit (save) | [List revisions for an automation](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#list-revisions-for-an-automation) |
 
 All of these routes, and nothing else, are on the local server's allowlist in [`server/githubProxy.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/githubProxy.ts). The typed functions that call them live in [`src/api/github.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/api/github.ts).
 
@@ -37,13 +40,14 @@ All of these routes, and nothing else, are on the local server's allowlist in [`
 | `GET /orgs/{org}` | No permission needed | No scope needed. Owners with `admin:org` see full details. |
 | `GET /orgs/{org}/repos` | **Metadata: read**, granted automatically with repository access | `repo` to include private and internal repositories |
 | `GET /orgs/{org}/copilot/model-policies` | **Organization Administration: write**, used by an organization owner | `admin:org` or `repo`, used by an organization owner |
-| Agent automation reads: #5, #6, #8, #9, #10 | **Agent tasks: read** | `repo` |
+| Agent automation reads: #5, #6, #8, #9, #10, #22 | **Agent tasks: read** | `repo` |
 | Agent automation writes: #7, #11, #12, #13 | **Agent tasks: write** | `repo` |
 | `GET /repos/{owner}/{repo}/branches` (#14) | **Contents: read** | `repo` |
 | Listing and reading rulesets (#15, #16) | **Metadata: read**; the bypass list needs write access to the ruleset | `repo` |
 | `PUT /repos/{owner}/{repo}/rulesets/{ruleset_id}` (#17) | **Administration: write** | `repo`, as a repository admin |
 | Organization rulesets (#18) | **Organization Administration: write**, used by an organization owner | `admin:org` |
 | Enterprise rulesets (#19) | Not supported; use a classic token | `admin:enterprise`, as an enterprise owner |
+| Ruleset history and versions (#20, #21) | The same as writing that ruleset: **Administration** for a repository's, **Organization Administration** for an organization's | The same as writing that ruleset |
 
 If the organization uses SAML single sign-on, authorize the token for it. The model policy is optional: when it can't be read, the app keeps working with GitHub's published model list.
 
@@ -69,14 +73,14 @@ sequenceDiagram
     App->>GH: POST …/{repo}/automations
     opt Copilot bypass on
       App->>GH: GET /repos/{owner}/{repo}/rulesets (branch rulesets)
-      App->>GH: GET, then GET and PUT back to back …/rulesets/{ruleset_id} (each ruleset Copilot cloud agent isn't on yet)
+      App->>GH: GET …/rulesets/{ruleset_id}, then …/history, GET and PUT back to back, then …/history again (each ruleset Copilot cloud agent isn't on yet)
     end
   end
   Note over App,GH: View automations
   App->>GH: GET /agents/automations (list)
   Note over App,GH: Edit
   App->>GH: GET …/automations/{automation_id}
-  App->>GH: PATCH …/automations/{automation_id}
+  App->>GH: GET …/revisions, GET …/automations/{automation_id}, PATCH back to back, then GET …/revisions again
   Note over App,GH: Run
   loop Each selected automation, up to 6 at once
     App->>GH: POST …/automations/{automation_id}/tasks
@@ -94,11 +98,11 @@ The optional **Check every repository** action adds one `GET /agents/repos/{owne
 
 | Flow | Calls, in order | Writes |
 | --- | --- | --- |
-| Connect | #1, #2, then #3 in the background | None |
-| Create | #8, #9, and #6 for the source repository<br>#4<br>#5 for the quick check (#6 per repository for an optional full check)<br>#14 for the selected repositories<br>Per repository: #6, then #7, then with the Copilot bypass on, #15 and #16 and #17 (#18 for organization rulesets and #19 for enterprise rulesets, when ticked) | One `POST` per repository, up to 6 at once, plus one `PUT` per ruleset Copilot is added to |
+| Connect | #1, #2, then #3 in the background, then #14 for every repository in the background | None |
+| Create | #8, #9, and #6 for the source repository<br>#4<br>#5 for the quick check (#6 per repository for an optional full check)<br>#14 for the selected repositories<br>Per repository: #6, then #7, then with the Copilot bypass on, #15, then per ruleset #16, #20, #16, #17, and #20 again (#21 after a same-moment change; #18 for organization rulesets and #19 for enterprise rulesets, when ticked) | One `POST` per repository, up to 6 at once, plus one `PUT` per ruleset Copilot is added to |
 | View automations | #5 for the list (optional full check: #6 per repository) | None |
-| Repositories | #14 for the rows on screen | None |
-| Edit | #10<br>#8, #9, and #6 for that repository<br>#4<br>#15 and #16 for the Copilot cloud agent switch<br>#11, then #17 when the switch changed | One `PATCH`, plus one `PUT` per ruleset the agent is added to or removed from |
+| Repositories | #14 answers from the background check, rows on screen first | None |
+| Edit | #10<br>#8, #9, and #6 for that repository<br>#4<br>#15 and #16 for the Copilot cloud agent switch<br>#22, #10, #11, then #22 again<br>#17, with #16, #20, and #21 as in Create, when the switch changed | One `PATCH`, plus one `PUT` per ruleset the agent is added to or removed from |
 | Run | Per selected automation: #13 | One `POST` per automation, up to 6 at once |
 | Delete | Per selected automation: #10, then #12 | One `DELETE` per automation, up to 6 at once |
 
@@ -120,7 +124,7 @@ The optional **Check every repository** action adds one `GET /agents/repos/{owne
 
 ## Agent automation endpoints the app doesn't use yet
 
-GitHub's agent automation API has 19 endpoints. The app uses 9 of them (#5 through #13 above). These are the other 10:
+GitHub's agent automation API has 19 endpoints. The app uses 10 of them (#5 through #13, and #22 above). These are the other 9:
 
 | Method | Endpoint | What it does | GitHub documentation |
 | --- | --- | --- | --- |
@@ -131,7 +135,6 @@ GitHub's agent automation API has 19 endpoints. The app uses 9 of them (#5 throu
 | `DELETE` | `/agents/repos/{owner}/{repo}/automation-tags/{tag_id}` | Deletes an automation tag | [Delete an automation tag in a repository](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#delete-an-automation-tag-in-a-repository) |
 | `PUT` | `/agents/repos/{owner}/{repo}/automations/{automation_id}/tags/{tag_id}` | Attaches a tag to an automation | [Attach an automation tag](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#attach-an-automation-tag) |
 | `DELETE` | `/agents/repos/{owner}/{repo}/automations/{automation_id}/tags/{tag_id}` | Detaches a tag from an automation | [Detach an automation tag](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#detach-an-automation-tag) |
-| `GET` | `/agents/repos/{owner}/{repo}/automations/{automation_id}/revisions` | Lists an automation's revisions | [List revisions for an automation](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#list-revisions-for-an-automation) |
 | `GET` | `/agents/repos/{owner}/{repo}/automations/{automation_id}/revisions/{revision_id}` | Gets one revision | [Get an automation revision](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#get-an-automation-revision) |
 | `GET` | `/agents/repos/{owner}/{repo}/automations/{automation_id}/tasks` | Lists the tasks (runs) an automation started | [List tasks for an automation in a repository](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#list-tasks-for-an-automation-in-a-repository) |
 
