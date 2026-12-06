@@ -37,7 +37,7 @@ The local server is deliberately narrow:
 
 [`src/api/client.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/api/client.ts) sends every request. [`src/api/github.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/api/github.ts) wraps each endpoint in a typed function.
 
-- **Throttle.** Request starts are spaced so the whole app makes at most **12 requests per second**, under GitHub's secondary rate limit.
+- **Throttle.** Every request is paced by a shared budget of 12 points a second (a read costs 1 point, a write 5) that can burst to 180 points, so no minute goes over GitHub's [secondary rate limit](https://docs.github.com/en/enterprise-cloud@latest/rest/using-the-rest-api/rate-limits-for-the-rest-api?apiVersion=2026-03-10) of 900 points. When GitHub reports a rate limit, every request waits until it lifts, not only the one that hit it, then resumes at the steady pace.
 - **Parallel pagination.** Lists use `per_page=100`. When the first response's `Link` header includes a `last` page, the remaining pages load in parallel: 6 at a time for organization repositories, 4 for automations. Otherwise the client follows `next` links, reusing only their query string, because GitHub can point `next` at an ID-based path.
 - **Rate-limit retries.** On a primary or secondary rate limit, the client waits for `Retry-After`, then for `X-RateLimit-Reset`, then backs off exponentially from one minute, for up to 3 retries ([`src/api/retry.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/api/retry.ts)).
 - **Errors that say what to do.** API errors keep their status, rate-limit details, SSO header, and accepted permissions, so messages can say what to fix ([`src/api/errors.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/api/errors.ts)).
@@ -78,7 +78,8 @@ stateDiagram-v2
   stopped --> [*]
 ```
 
-- Tasks run **one at a time, at least 1 second apart**.
+- Deletes and runs go **up to 6 at once**; creates run **one at a time, at least 1 second apart**.
+- **Pause** and a review pause hold back the next task; tasks already in flight finish first.
 - **Stop** cancels waits and pending tasks, but never a write that's already in flight.
 - After you continue past a review pause, later rejections in the same run don't pause it again.
 - Every task records a result: succeeded, skipped, failed, or uncertain. The results ledger and CSV report come from these records.

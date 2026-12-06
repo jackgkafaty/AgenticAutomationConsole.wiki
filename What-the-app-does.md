@@ -71,14 +71,14 @@ One list of the agent automations GitHub returns for the organization, so only r
 | Step | What happens |
 | --- | --- |
 | **1. Review** | The selection grouped by name and type, with the repositories each one is in, whose AI credits the runs use, and an optional **Context** of up to 10,000 characters that's added to each automation's prompt for this run only. |
-| **2. Run** | Runs start one at a time, at least a second apart, with the same progress, pause, stop, and report controls as Deploy. Each result shows the task ID GitHub returned; GitHub creates the task in the background. |
+| **2. Run** | Runs start up to 6 at once, paced to stay within GitHub's rate limits, with the same progress, pause, stop, and report controls as Deploy. Each result shows the task ID GitHub returned; GitHub creates the task in the background. |
 
 ### Delete
 
 | Step | What happens |
 | --- | --- |
 | **1. Review** | The selection grouped by name and type, with the repositories each one is in. Confirm by typing the organization name. |
-| **2. Delete** | Deletions run one automation at a time, with the same progress, pause, stop, and report controls as Deploy. Deleted automations leave the list when you go back. |
+| **2. Delete** | Deletions go up to 6 at once, paced to stay within GitHub's rate limits, with the same progress, pause, stop, and report controls as Deploy. Deleted automations leave the list when you go back. |
 
 Every row is one automation, run or deleted by its own ID, so automations that share a name in one repository are listed and chosen separately.
 
@@ -108,7 +108,7 @@ Automations also need Copilot cloud agent and automations enabled for the reposi
 - **Runs aren't retried.** A run whose connection dropped is reported as unconfirmed instead of started again, since a retry could start a second run. A usage-limit response (`409`) stops the batch.
 - **Typed confirmation.** Deletions need the organization name typed in first.
 - **Pauses for review.** If GitHub rejects the configuration (`422`) or reports missing permissions, the run pauses so you can stop or continue. A rejected token (`401`) stops the run.
-- **Rate-limit aware.** Writes are spaced at least a second apart, and every request respects GitHub's rate-limit headers.
+- **Rate-limit aware.** Every request shares a budget that stays under GitHub's secondary rate limit, creates are spaced at least a second apart, and a rate-limit response holds every request until it lifts.
 - **Full report.** Every run ends with a per-repository ledger and a CSV report.
 
 ## Good to know
