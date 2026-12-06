@@ -91,8 +91,9 @@ Every repository the token can see, 50 per page, with its visibility, your acces
 Rules such as required signed commits can stop the cloud agent from pushing its `copilot/` branches. When Review finds repositories with branch protection, in Create or Edit, it offers **Add Copilot cloud agent to the bypass list**. While deploying, or when an edit is saved, each repository's rulesets that apply to `copilot/` branches get Copilot cloud agent added to their bypass list; rules for everyone else stay the same.
 
 - Each ruleset's bypass list is read first and written back whole, with Copilot added, so no one already on it is dropped. A ruleset whose list can't be read isn't changed.
-- Organization rulesets cover every repository they target, so they change only when **Also change organization rulesets** is ticked, and each changes once per deploy.
-- Classic branch protection rules can't exempt Copilot, and enterprise rulesets can only be changed by an enterprise owner. The results say what changed in each repository.
+- Organization and enterprise rulesets cover many repositories, so they change only when **Also change organization rulesets** or **Also change enterprise rulesets** is ticked, and each changes once per run. Enterprise rulesets need an enterprise owner's classic token with the `admin:enterprise` scope.
+- Classic branch protection rules have no bypass list Copilot can join, through the API or in GitHub's settings. They rarely matter, because Copilot only pushes its own `copilot/` branches and classic rules usually protect the default and release branches. If one does cover `copilot/` branches, [convert it to a ruleset](https://docs.github.com/en/enterprise-cloud@latest/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/converting-branch-protections-to-rulesets) in the repository's settings, then run the bypass again.
+- The results say what changed in each repository.
 - Repositories where the automation already exists still get the bypass when they have branch protection.
 - GitHub documents adding Copilot cloud agent to a bypass list in the ruleset settings page. Through the API the app adds it as the GitHub App it works as, Copilot SWE Agent (`copilot-swe-agent`, app ID 1143301).
 
