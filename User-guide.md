@@ -52,10 +52,9 @@ The token stays in the page's memory only. Refreshing the page or choosing **Sig
 
 1. Choose **Create automation**.
 2. **Configure.** Fill in the form:
-   - **Basics.** Give the automation a name and choose its type. **Shared** belongs to each repository and runs as Copilot. **Personal** is yours alone and runs as you.
-   - **Triggers.** Add one or more triggers. Fill in any filters, and choose the run permissions where offered.
-   - **Prompt.** Write instructions in Markdown, and check them in the preview.
-   - **Model.** Choose a model and reasoning effort, or leave it on **Auto**.
+   - **Name and type.** Give the automation a name and choose its type. **Shared** is visible to everyone with access to the repository and runs as Copilot. **Personal** is yours alone and runs as you.
+   - **Triggers.** Use **Choose a trigger** to add each event or schedule. Fill in any filters, and choose the run permissions where offered.
+   - **Prompt.** Describe what the agent should do. Pick the model and reasoning effort along the bottom of the prompt box, or leave the model on **Auto**.
    - **Permissions.** Choose tools, who can start event-triggered runs, and whether continuous history is on.
 
    Choose **Choose repositories**. Any problems are highlighted, and the page scrolls to the first one.
