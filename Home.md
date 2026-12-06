@@ -1,9 +1,11 @@
+> **Educational content:** This application is provided “as is” for educational purposes. It isn’t an official GitHub application, GitHub doesn’t provide support for it, and you use it at your own risk. For GitHub’s official documentation, pricing and offerings, please visit [GitHub Docs](https://docs.github.com).
+
 The Agentic Automation Console is a local web app for managing [GitHub Copilot agent automations](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10) across every repository in an organization. It looks like GitHub itself, in light and dark, and covers:
 
 - **Overview.** The landing page: the app, and what your token can see in the organization.
 - **View automations.** Every agent automation the API returns for the organization, in one list. Edit one, or run or delete any selection.
 - **Create automation.** Configure an automation once, then deploy it to one repository or thousands.
-- **Repositories.** Every repository, and whether it can hold automations.
+- **Repositories.** Every repository, whether it can hold automations, and its branch protection, with an export to CSV.
 
 ## Pages
 

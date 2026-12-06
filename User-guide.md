@@ -91,6 +91,12 @@ Open **Agent Automation**, or choose **View automations** on Overview. The list 
 2. Check the list, which groups the selection by name. Type the organization name, then choose **Delete *N* automations**.
 3. Watch the progress, then choose **Download report (CSV)** or **Back to automations**.
 
+## Export the repository list
+
+1. Open the **Repositories** tab.
+2. Narrow the list if you like: search, choose **All**, **Eligible**, or **Not eligible**, and set **Branch protection** to **Yes** or **No**.
+3. Choose **Export CSV**, above the list on the right. Every repository the filters show is exported, on every page. Branch protection comes from the check that starts when you sign in; if it's still running, the file downloads as soon as it finishes, or choose **Cancel**.
+
 ## Reports
 
 Create, Run, and Delete each produce a CSV report with these columns:
@@ -102,6 +108,19 @@ Create, Run, and Delete each produce a CSV report with these columns:
 | Result | **Succeeded**, **Skipped**, **Failed**, or **Uncertain**. Create also lists repositories it didn't attempt, with the reason, such as *Not deployed: Already exists*. |
 | Details | What happened, in plain language |
 | Automation ID | The created, existing, or deleted automation's ID. Run reports a **Task ID** instead. |
+
+The **Repositories** export (`repositories-<organization>-<date>.csv`) has these columns:
+
+| Column | Contents |
+| --- | --- |
+| Repository | `owner/name` |
+| Description | The repository's description |
+| Visibility | **Public**, **Private**, or **Internal** |
+| Your access | Your role in the repository, as in the table |
+| Last push | The time of the last push, in UTC (ISO 8601) |
+| Branch protection | **Yes**, **No**, or **Unknown** when the token can't read the repository's branches |
+| Eligibility | **Eligible**, or why the repository can't hold automations |
+| URL | The repository's address on GitHub |
 
 ## Troubleshooting
 
@@ -119,5 +138,7 @@ Create, Run, and Delete each produce a CSV report with these columns:
 | A run is **Unconfirmed** | The connection dropped while starting it | Check the automation's tasks on GitHub before running it again. |
 | A repository can't be selected | It isn't eligible: archived, disabled, public, or no write access | The reason is shown on its row. Fix the repository, or leave it out. |
 | *Could not reach the app’s local server. Make sure it’s still running (npm run dev).* | The dev or preview server stopped | Start `npm run dev` or `npm run local` again. |
+| *Checking branch protection: N of M* in the tab bar after signing in | GitHub's repository list doesn't include branch protection, so every repository is checked once in the background. The repository list itself isn't loaded again. | Nothing. Filters and exports use the answers as they arrive. Signing in again in the same tab revalidates them with requests that don't count against the hourly limit. |
+| A Chrome DevTools issue: *Content Security Policy of your site blocks the use of eval* | Something injected into the page, usually a browser extension, tried to run `eval`. The app never uses it, and its policy blocks it. | Nothing. Check the issue's source location: it points to the extension. |
 | You're signed out after a refresh | Tokens are never saved | Connect again. |
 | `npm install` fails with `EALLOWREMOTE` | npm 12 refuses tarballs from your registry's storage host | Run `npm install --allow-remote=all` for that install. |

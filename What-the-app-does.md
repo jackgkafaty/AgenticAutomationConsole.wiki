@@ -9,7 +9,7 @@ flowchart TD
   connect["Connect<br/>organization, then token"] --> overview{"Overview<br/>logo, introduction, organization summary"}
   overview --> hub["View automations<br/>one list: filter, select, check every repository"]
   overview --> create["Create automation<br/>Configure → Repositories → Review → Deploy"]
-  overview --> repos["Repositories<br/>eligibility of every repository"]
+  overview --> repos["Repositories<br/>eligibility and branch protection, export to CSV"]
   hub --> edit["Edit<br/>Edit → Review"]
   hub --> run["Run<br/>Review → Run"]
   hub --> delete["Delete<br/>Review → Delete"]
@@ -31,7 +31,8 @@ The console looks like GitHub itself, in light or dark:
 - **Header:** the app and the organization, a theme toggle, **Install app** when the browser supports installing it, and your avatar, which shows who you're signed in as and **Sign out**.
 - **Tabs:** **Overview**, **Agent Automation**, and **Repositories**, with counts. On every page, the right end of the tab bar shows how many repositories have loaded (and which page is loading) and the progress of **Check every repository**.
 - **Sidebar:** on the Agent Automation tab, **View automations** and **Create automation**, with **Collapse sidebar** at the bottom to shrink it to an icon rail. The app remembers the choice.
-- The header, tabs, and sidebar stay in place; only the page content scrolls.
+- **Educational content notice:** a dark bar pinned to the bottom of the window on every page says the app is provided as is for educational purposes, isn’t an official GitHub application, and isn’t supported by GitHub, with a link to [GitHub Docs](https://docs.github.com). Choose **✕** to close it; it comes back every time you sign in or sign out, and after a refresh.
+- The header, tabs, sidebar, and notice stay in place; only the page content scrolls. Nothing in them moves when you scroll over them.
 
 ### Overview
 
@@ -84,7 +85,13 @@ Every row is one automation, run or deleted by its own ID, so automations that s
 
 ### Repositories
 
-Every repository the token can see, 50 per page, with its visibility, your access, its last push, its **Branch protection** (**Yes** when any branch is protected by a classic branch protection rule or a ruleset), and whether it can hold automations. Search by name, filter by eligibility, and filter by **Branch protection: Yes** or **No** with the button next to the search box. Branch protection is checked for the rows on screen and remembered for the session; **Unknown** means the token can't read the repository's branches. The filter checks every matching repository in the background, so the list fills in as results arrive, and selecting all waits until the check finishes.
+Every repository the token can see, 50 per page, with its visibility, your access, its last push, its **Branch protection** (**Yes** when any branch is protected by a classic branch protection rule or a ruleset), and whether it can hold automations. Search by name, filter by eligibility, and filter by **Branch protection: Yes** or **No** with the button next to the search box. **Unknown** means the token can't read the repository's branches.
+
+GitHub's repository list doesn't include branch protection, so as soon as the list loads, the app checks every repository in the background, one request each ([List branches](https://docs.github.com/en/enterprise-cloud@latest/rest/branches/branches?apiVersion=2026-03-10#list-branches) with `protected=true`), and the tab bar shows the progress. The rows on screen, the repositories a filter matches, and the ones selected in Create or open in Edit go to the front of the line. Each repository is checked once per session; filtering, turning pages, and exporting reuse the answers.
+
+With thousands of repositories, one full check uses much of a token's 5,000 requests an hour. So the app keeps each answer with GitHub's ETag in the tab's session storage (repository IDs, ETags, and yes or no; never the token). When you sign in again in the same tab, for example after a refresh, it asks GitHub whether each answer changed. Unchanged answers come back as `304 Not Modified`, which [doesn't count against the hourly limit](https://docs.github.com/en/enterprise-cloud@latest/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests). Nothing is shown until GitHub has answered.
+
+**Export CSV**, just above the list on the right, downloads every repository the search and filters show, on every page, with the table's columns (see [Reports](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/User-guide#reports)). If the background check is still running, the download waits for it, with progress and **Cancel**; it never asks GitHub again for an answer it has.
 
 ### Letting Copilot bypass branch protection
 

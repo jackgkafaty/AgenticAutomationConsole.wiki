@@ -20,7 +20,7 @@ The app talks only to the [GitHub REST API](https://docs.github.com/en/enterpris
 | 11 | `PATCH` | `/agents/repos/{owner}/{repo}/automations/{automation_id}` | Saves an edit. Only the fields you changed are sent. | Edit (save) | [Update an automation](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#update-an-automation) |
 | 12 | `DELETE` | `/agents/repos/{owner}/{repo}/automations/{automation_id}` | Deletes each selected automation. | Delete (run) | [Delete an automation](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#delete-an-automation) |
 | 13 | `POST` | `/agents/repos/{owner}/{repo}/automations/{automation_id}/tasks` | Starts each selected automation once, with `event: manual` and optional context of up to 10,000 characters. GitHub answers `202` with a task ID and creates the task in the background. | Run | [Run an automation](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#run-an-automation) |
-| 14 | `GET` | `/repos/{owner}/{repo}/branches?protected=true&per_page=1` | Fills the **Branch protection** column: **Yes** when any branch is protected by a classic branch protection rule or a ruleset. One call per repository, made only for the rows on screen and remembered for the session. | Repositories, Create (repositories and review) | [List branches](https://docs.github.com/en/enterprise-cloud@latest/rest/branches/branches?apiVersion=2026-03-10#list-branches) |
+| 14 | `GET` | `/repos/{owner}/{repo}/branches?protected=true&per_page=1` | Fills the **Branch protection** column: **Yes** when any branch is protected by a classic branch protection rule or a ruleset. One call per repository, for every repository in the background after the list loads, rows on screen first, and remembered for the session. Signing in again in the same tab sends `If-None-Match` with the earlier ETag, so unchanged answers come back as `304` and don't count against the hourly rate limit. | Repositories, Create (repositories and review) | [List branches](https://docs.github.com/en/enterprise-cloud@latest/rest/branches/branches?apiVersion=2026-03-10#list-branches) |
 | 15 | `GET` | `/repos/{owner}/{repo}/rulesets?includes_parents=true&targets=branch` | Lists every branch ruleset that applies to the repository: its own, and the organization's and enterprise's, with where each comes from. | Create (deploy) and Edit, with the Copilot cloud agent bypass | [Get all repository rulesets](https://docs.github.com/en/enterprise-cloud@latest/rest/repos/rules?apiVersion=2026-03-10#get-all-repository-rulesets) |
 | 16 | `GET` | `/repos/{owner}/{repo}/rulesets/{ruleset_id}` | Reads a repository ruleset's bypass list, to see whether Copilot cloud agent is on it and to change it. GitHub returns the list only to callers with write access to the ruleset, and the app never changes a ruleset whose list it couldn't read. | Create (deploy) and Edit, with the Copilot cloud agent bypass | [Get a repository ruleset](https://docs.github.com/en/enterprise-cloud@latest/rest/repos/rules?apiVersion=2026-03-10#get-a-repository-ruleset) |
 | 17 | `PUT` | `/repos/{owner}/{repo}/rulesets/{ruleset_id}` | Sends only `bypass_actors`: the list it read with Copilot cloud agent added (`Integration`, app ID 1143301, `always`) or, in Edit, removed. The rest of the ruleset stays as it is. | Create (deploy) and Edit (save), with the Copilot cloud agent bypass | [Update a repository ruleset](https://docs.github.com/en/enterprise-cloud@latest/rest/repos/rules?apiVersion=2026-03-10#update-a-repository-ruleset) |
@@ -58,6 +58,7 @@ sequenceDiagram
   App->>GH: GET /user
   App->>GH: GET /orgs/{org}
   App->>GH: GET /orgs/{org}/repos (all pages, 6 at a time)
+  App->>GH: GET /repos/{owner}/{repo}/branches?protected=true (every repository, in the background)
   Note over App,GH: Create
   App->>GH: GET …/available-triggers, …/available-tools, …/automations (source repository)
   App->>GH: GET /orgs/{org}/copilot/model-policies
@@ -68,13 +69,11 @@ sequenceDiagram
     App->>GH: POST …/{repo}/automations
     opt Copilot bypass on
       App->>GH: GET /repos/{owner}/{repo}/rulesets (branch rulesets)
-      App->>GH: GET, then PUT …/rulesets/{ruleset_id} (each ruleset Copilot cloud agent isn't on yet)
+      App->>GH: GET, then GET and PUT back to back …/rulesets/{ruleset_id} (each ruleset Copilot cloud agent isn't on yet)
     end
   end
   Note over App,GH: View automations
   App->>GH: GET /agents/automations (list)
-  Note over App,GH: Repositories
-  App->>GH: GET /repos/{owner}/{repo}/branches?protected=true (rows on screen)
   Note over App,GH: Edit
   App->>GH: GET …/automations/{automation_id}
   App->>GH: PATCH …/automations/{automation_id}

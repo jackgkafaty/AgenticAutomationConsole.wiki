@@ -98,7 +98,9 @@ An outcome is uncertain when the connection drops or GitHub returns a `5xx` erro
 
 ## Session and security
 
-- **Token in memory only.** [`SessionProvider`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/state/SessionProvider.tsx) keeps the client, user, organization, and repository list in React state. Nothing about the session is written to storage, so a refresh signs you out.
+- **Token in memory only.** [`SessionProvider`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/state/SessionProvider.tsx) keeps the client, user, organization, and repository list in React state. The token is never written to storage, so a refresh signs you out. The only session data kept is each repository's branch protection answer with GitHub's ETag, in the tab's `sessionStorage` (repository IDs, ETags, and yes or no), so signing in again asks GitHub with conditional requests that don't count against the hourly limit. It's cleared when the tab closes.
+- **No framing.** Both local servers send `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY` with every response, including the API companion's, so no other site can load the console in a frame and lay misleading controls over it. A `<meta>` policy can't do this, because browsers ignore `frame-ancestors` there.
+- **Bypass lists can't be rolled back.** GitHub replaces a ruleset's whole bypass list on every write. The app reads the list once to see whether a change is needed, then takes the turns for a fresh read and the write together, so nothing can delay one after the other, and writes the fresh list with Copilot cloud agent added or removed. A write stopped by a rate limit starts over from a new read instead of resending, so a change someone else just made, such as removing a team, is never undone. The response is checked to confirm GitHub kept the change.
 - **Navigation guard.** While a bulk run is active, the app blocks leaving the page.
 - **Content Security Policy.** Production builds inject a strict CSP right after `<meta charset>` ([`server/contentSecurityPolicy.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/contentSecurityPolicy.ts)):
   - `default-src 'self'`
@@ -106,6 +108,7 @@ An outcome is uncertain when the connection drops or GitHub returns a `5xx` erro
   - `connect-src 'self'` and `font-src 'self'`
   - `img-src` adds only GitHub avatars and `https://github.com`, for the model provider logos GitHub's own picker uses
   - `object-src 'none'` and `form-action 'none'`
+  - no `unsafe-eval`: nothing in the app uses `eval` or `new Function`
 - **No referrer.** `referrer` is set to `no-referrer`.
 - **Theme only in storage.** The light or dark choice is the only thing saved, in `localStorage`.
 
@@ -120,7 +123,7 @@ An outcome is uncertain when the connection drops or GitHub returns a `5xx` erro
 
 | Path | Contents |
 | --- | --- |
-| `server/` | Vite plugins: the local server, the CSP injector, and the service worker generator, with tests |
+| `server/` | Vite plugins: the local server, the CSP injector and anti-framing headers, and the service worker generator, with tests |
 | `src/api/` | HTTP client, typed GitHub endpoint functions, error classes, retry policy, `Link` header parsing, and API types |
 | `src/state/` | Session context, quick and full checks, the job runner, theme, and PWA install handling |
 | `src/lib/` | Pure logic: drafts and payloads, triggers, tools, models, eligibility, the automation inventory, listbox helpers, and formatting |
