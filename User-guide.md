@@ -53,8 +53,8 @@ The token stays in the page's memory only. Refreshing the page or choosing **Sig
 1. Choose **Create automation**.
 2. **Configure.** Fill in the form:
    - **Name and type.** Give the automation a name and choose its type. **Shared** is visible to everyone with access to the repository and runs as Copilot. **Personal** is yours alone and runs as you.
-   - **Triggers.** Use **Choose a trigger** to add each event or schedule. Set what its tools can change and whether Copilot activity counts, and open **More options** for filters.
-   - **Prompt.** Describe what the agent should do. Pick the model and reasoning effort along the bottom of the prompt box, or leave the model on **Auto**.
+   - **Triggers.** Use **Choose a trigger**, then point at a kind of event (Issues, Pull requests, Security, Automations) and pick one from its submenu, or pick **Schedule**. Set what its tools can change and whether Copilot activity counts, and open **More options** for filters.
+   - **Prompt.** Describe what the agent should do. Pick the model and reasoning effort along the bottom of the prompt box, or leave the model on **Copilot Fusion** to let GitHub choose. Hover over a model to see what it costs per 1M tokens and its max context.
    - **Permissions.** Choose tools, who can start event-triggered runs, and whether continuous history is on.
 
    Choose **Choose repositories**. Any problems are highlighted, and the page scrolls to the first one.

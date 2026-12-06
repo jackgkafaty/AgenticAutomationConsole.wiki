@@ -102,7 +102,7 @@ An outcome is uncertain when the connection drops or GitHub returns a `5xx` erro
   - `default-src 'self'`
   - `script-src` limited to `'self'` and a SHA-256 hash of the inline theme script
   - `connect-src 'self'` and `font-src 'self'`
-  - `img-src` adds only GitHub avatars
+  - `img-src` adds only GitHub avatars and `https://github.com`, for the model provider logos GitHub's own picker uses
   - `object-src 'none'` and `form-action 'none'`
 - **No referrer.** `referrer` is set to `no-referrer`.
 - **Theme only in storage.** The light or dark choice is the only thing saved, in `localStorage`.
