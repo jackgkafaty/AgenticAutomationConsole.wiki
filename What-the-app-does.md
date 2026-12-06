@@ -44,7 +44,7 @@ The landing page. It shows the app's logo and what the app does, with **View aut
 | **1. Configure** | Fill in one form laid out like GitHub's own New automation page. It offers the triggers and tools GitHub lists, loaded from the organization's first eligible repository, because GitHub lists them per repository and they're the same across repositories. |
 | **2. Repositories** | Pick target repositories from the full organization list, 50 per page. Search and filter by eligibility, or select every eligible repository at once. |
 | **3. Review** | A quick check finds repositories that already have an automation with this name and type, using one paginated call. Each repository is marked **Will create**, **Already exists**, or **Blocked**. **Check every repository now** also finds shared automations other people created. You can preview the prompt and the exact request body. |
-| **4. Deploy** | Writes go to up to 6 repositories at once, paced to stay within GitHub's rate limits, with a live progress bar and a per-repository results ledger. You can pause, resume, or stop, and download a CSV report when it's done. |
+| **4. Deploy** | When selected repositories have branch protection, Review also offers **Add Copilot cloud agent to the bypass list** (see below). Writes go to up to 6 repositories at once, paced to stay within GitHub's rate limits, with a live progress bar and a per-repository results ledger. You can pause, resume, or stop, and download a CSV report when it's done. |
 
 The form follows GitHub's New automation page:
 
@@ -84,7 +84,17 @@ Every row is one automation, run or deleted by its own ID, so automations that s
 
 ### Repositories
 
-Every repository the token can see, 50 per page, with its visibility, your access, its last push, and whether it can hold automations. Search by name, and filter by eligibility.
+Every repository the token can see, 50 per page, with its visibility, your access, its last push, its **Branch protection** (**Yes** when any branch is protected by a classic branch protection rule or a ruleset), and whether it can hold automations. Search by name, and filter by eligibility. Branch protection is checked for the rows on screen and remembered for the session; **Unknown** means the token can't read the repository's branches.
+
+### Letting Copilot bypass branch protection
+
+Rules such as required signed commits can stop the cloud agent from pushing its `copilot/` branches. When Review finds selected repositories with branch protection, it offers **Add Copilot cloud agent to the bypass list**. While deploying, each repository's rulesets that apply to `copilot/` branches get Copilot cloud agent added to their bypass list; rules for everyone else stay the same.
+
+- Each ruleset's bypass list is read first and written back whole, with Copilot added, so no one already on it is dropped. A ruleset whose list can't be read isn't changed.
+- Organization rulesets cover every repository they target, so they change only when **Also change organization rulesets** is ticked, and each changes once per deploy.
+- Classic branch protection rules can't exempt Copilot, and enterprise rulesets can only be changed by an enterprise owner. The results say what changed in each repository.
+- Repositories where the automation already exists still get the bypass when they have branch protection.
+- GitHub documents adding Copilot cloud agent to a bypass list in the ruleset settings page. Through the API the app adds it as the GitHub App it works as, Copilot SWE Agent (`copilot-swe-agent`, app ID 1143301).
 
 ## Which repositories are eligible
 

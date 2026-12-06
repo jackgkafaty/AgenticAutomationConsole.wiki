@@ -20,6 +20,11 @@ The app talks only to the [GitHub REST API](https://docs.github.com/en/enterpris
 | 11 | `PATCH` | `/agents/repos/{owner}/{repo}/automations/{automation_id}` | Saves an edit. Only the fields you changed are sent. | Edit (save) | [Update an automation](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#update-an-automation) |
 | 12 | `DELETE` | `/agents/repos/{owner}/{repo}/automations/{automation_id}` | Deletes each selected automation. | Delete (run) | [Delete an automation](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#delete-an-automation) |
 | 13 | `POST` | `/agents/repos/{owner}/{repo}/automations/{automation_id}/tasks` | Starts each selected automation once, with `event: manual` and optional context of up to 10,000 characters. GitHub answers `202` with a task ID and creates the task in the background. | Run | [Run an automation](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#run-an-automation) |
+| 14 | `GET` | `/repos/{owner}/{repo}/branches?protected=true&per_page=1` | Fills the **Branch protection** column: **Yes** when any branch is protected by a classic branch protection rule or a ruleset. One call per repository, made only for the rows on screen and remembered for the session. | Repositories, Create (repositories and review) | [List branches](https://docs.github.com/en/enterprise-cloud@latest/rest/branches/branches?apiVersion=2026-03-10#list-branches) |
+| 15 | `GET` | `/repos/{owner}/{repo}/rules/branches/copilot%2Fautomation-console-check` | Lists the active rules that would apply to a branch under `copilot/`, where the cloud agent pushes, and the repository, organization, or enterprise ruleset each comes from. The app asks about this one branch name only. | Create (deploy, with the Copilot bypass on) | [Get rules for a branch](https://docs.github.com/en/enterprise-cloud@latest/rest/repos/rules?apiVersion=2026-03-10#get-rules-for-a-branch) |
+| 16 | `GET` | `/repos/{owner}/{repo}/rulesets/{ruleset_id}` | Reads a repository ruleset's bypass list. GitHub returns it only to callers with write access to the ruleset, and the app never changes a ruleset whose list it couldn't read. | Create (deploy, with the Copilot bypass on) | [Get a repository ruleset](https://docs.github.com/en/enterprise-cloud@latest/rest/repos/rules?apiVersion=2026-03-10#get-a-repository-ruleset) |
+| 17 | `PUT` | `/repos/{owner}/{repo}/rulesets/{ruleset_id}` | Sends only `bypass_actors`: the list it read plus Copilot cloud agent (`Integration`, app ID 1143301, `always`). The rest of the ruleset stays as it is. | Create (deploy, with the Copilot bypass on) | [Update a repository ruleset](https://docs.github.com/en/enterprise-cloud@latest/rest/repos/rules?apiVersion=2026-03-10#update-a-repository-ruleset) |
+| 18 | `GET`, `PUT` | `/orgs/{org}/rulesets/{ruleset_id}` | The same for an organization ruleset, once per deploy however many repositories it covers. Only when **Also change organization rulesets** is ticked. | Create (deploy, with the Copilot bypass on) | [Organization rulesets](https://docs.github.com/en/enterprise-cloud@latest/rest/orgs/rules?apiVersion=2026-03-10) |
 
 All of these routes, and nothing else, are on the local server's allowlist in [`server/githubProxy.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/githubProxy.ts). The typed functions that call them live in [`src/api/github.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/api/github.ts).
 
@@ -33,6 +38,10 @@ All of these routes, and nothing else, are on the local server's allowlist in [`
 | `GET /orgs/{org}/copilot/model-policies` | **Organization Administration: write**, used by an organization owner | `admin:org` or `repo`, used by an organization owner |
 | Agent automation reads: #5, #6, #8, #9, #10 | **Agent tasks: read** | `repo` |
 | Agent automation writes: #7, #11, #12, #13 | **Agent tasks: write** | `repo` |
+| `GET /repos/{owner}/{repo}/branches` (#14) | **Contents: read** | `repo` |
+| Rules for Copilot's branches and reading a ruleset (#15, #16) | **Metadata: read**; the bypass list needs write access to the ruleset | `repo` |
+| `PUT /repos/{owner}/{repo}/rulesets/{ruleset_id}` (#17) | **Administration: write** | `repo`, as a repository admin |
+| Organization rulesets (#18) | **Organization Administration: write**, used by an organization owner | `admin:org` |
 
 If the organization uses SAML single sign-on, authorize the token for it. The model policy is optional: when it can't be read, the app keeps working with GitHub's published model list.
 
@@ -51,12 +60,19 @@ sequenceDiagram
   App->>GH: GET …/available-triggers, …/available-tools, …/automations (source repository)
   App->>GH: GET /orgs/{org}/copilot/model-policies
   App->>GH: GET /agents/automations?type=… (quick check)
+  App->>GH: GET /repos/{owner}/{repo}/branches?protected=true (review: selected repositories)
   loop Each selected repository, up to 6 at once
     App->>GH: GET …/{repo}/automations (re-check)
     App->>GH: POST …/{repo}/automations
+    opt Copilot bypass on
+      App->>GH: GET /repos/{owner}/{repo}/rules/branches/copilot%2F…
+      App->>GH: GET, then PUT …/rulesets/{ruleset_id} (each ruleset Copilot isn't on yet)
+    end
   end
   Note over App,GH: View automations
   App->>GH: GET /agents/automations (list)
+  Note over App,GH: Repositories
+  App->>GH: GET /repos/{owner}/{repo}/branches?protected=true (rows on screen)
   Note over App,GH: Edit
   App->>GH: GET …/automations/{automation_id}
   App->>GH: PATCH …/automations/{automation_id}
@@ -78,8 +94,9 @@ The optional **Check every repository** action adds one `GET /agents/repos/{owne
 | Flow | Calls, in order | Writes |
 | --- | --- | --- |
 | Connect | #1, #2, then #3 in the background | None |
-| Create | #8, #9, and #6 for the source repository<br>#4<br>#5 for the quick check (#6 per repository for an optional full check)<br>Per repository: #6, then #7 | One `POST` per repository, up to 6 at once |
+| Create | #8, #9, and #6 for the source repository<br>#4<br>#5 for the quick check (#6 per repository for an optional full check)<br>#14 for the selected repositories<br>Per repository: #6, then #7, then with the Copilot bypass on, #15 and #16 and #17 (#18 for organization rulesets when ticked) | One `POST` per repository, up to 6 at once, plus one `PUT` per ruleset Copilot is added to |
 | View automations | #5 for the list (optional full check: #6 per repository) | None |
+| Repositories | #14 for the rows on screen | None |
 | Edit | #10<br>#8, #9, and #6 for that repository<br>#4<br>#11 | One `PATCH` |
 | Run | Per selected automation: #13 | One `POST` per automation, up to 6 at once |
 | Delete | Per selected automation: #10, then #12 | One `DELETE` per automation, up to 6 at once |

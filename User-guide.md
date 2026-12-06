@@ -12,7 +12,7 @@
 1. In GitHub, open **Settings → Developer settings → Personal access tokens → Fine-grained tokens**, then choose **Generate new token**.
 2. Set **Resource owner** to the organization.
 3. Under **Repository access**, choose the repositories you'll manage, or **All repositories**.
-4. Under **Repository permissions**, set **Agent tasks** to **Read and write**. **Metadata: Read** is included automatically.
+4. Under **Repository permissions**, set **Agent tasks** to **Read and write**. **Metadata: Read** is included automatically. For the **Branch protection** column, also set **Contents** to **Read-only**. To let Copilot bypass rulesets while deploying, set **Administration** to **Read and write**.
 5. Generate the token and copy it.
 
 ### Classic personal access token
@@ -62,6 +62,7 @@ The token stays in the page's memory only. Refreshing the page or choosing **Sig
 4. **Review.** The plan marks each repository **Will create**, **Already exists**, or **Blocked**:
    - To include shared automations other people created, choose **Check every repository now**.
    - Expand **Prompt** or **API request** to see exactly what will be sent.
+   - If any selected repositories have branch protection, turn on **Add Copilot cloud agent to the bypass list** so Copilot can push its branches there. Tick **Also change organization rulesets** only if you mean to exempt Copilot everywhere those rulesets apply.
 5. **Deploy.** Watch the progress bar and results ledger fill in.
    - **Pause** stops after the current repository. **Stop** ends the run.
    - If GitHub rejects the configuration, the run pauses so you can **Stop** or **Continue with the rest**.
