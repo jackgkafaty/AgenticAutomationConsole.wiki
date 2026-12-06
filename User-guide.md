@@ -21,7 +21,7 @@ Grant the `repo` scope.
 
 ### Optional: the organization's model policy
 
-The model list can follow your organization's Copilot model policy, but only organization owners can read that policy. Reading it takes the **Administration** organization permission (write) for a fine-grained token, or the `admin:org` or `repo` scope for a classic token. Without it, the app shows GitHub's published Copilot cloud agent models instead, and GitHub still rejects a model your organization has turned off when you deploy. [API reference](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/API-reference#token-permissions-per-endpoint) lists the permission for every endpoint.
+With your organization's Copilot model policy, the model picker offers only the models it enables and grays out the ones it disables. Only organization owners can read that policy: a fine-grained token needs the **Administration** organization permission (read and write), and a classic token needs the `admin:org` or `repo` scope. Without it, the picker lists every model Copilot cloud agent supports, without graying out disabled ones. [API reference](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/API-reference#token-permissions-per-endpoint) lists the permission for every endpoint.
 
 > [!IMPORTANT]
 > If the organization uses SAML single sign-on, authorize the token for it after you create it.
@@ -50,7 +50,7 @@ The token stays in the page's memory only. Refreshing the page or choosing **Sig
 
 ## Deploy one automation to many repositories
 
-1. Choose **Create automation**.
+1. On **View automations**, choose **New automation** (or **Create automation** on **Overview**).
 2. **Configure.** Fill in the form:
    - **Name and type.** Give the automation a name and choose its type. **Shared** is visible to everyone with access to the repository and runs as Copilot. **Personal** is yours alone and runs as you.
    - **Triggers.** Use **Choose a trigger**, then point at a kind of event (Issues, Pull requests, Security, Automations) and pick one from its submenu, or pick **Schedule**. Set what its tools can change and whether Copilot activity counts, and open **More options** for filters.
@@ -93,7 +93,7 @@ Open **Agent Automation**, or choose **View automations** on Overview. The list 
 
 ## Export the repository list
 
-1. Open the **Repositories** tab.
+1. Open **Agent Automation**, then **Repositories** in the sidebar.
 2. Narrow the list if you like: search, choose **All**, **Eligible**, or **Not eligible**, and set **Branch protection** to **Yes** or **No**.
 3. Choose **Export CSV**, above the list on the right. Every repository the filters show is exported, on every page. Branch protection comes from the check that starts when you sign in; if it's still running, the file downloads as soon as it finishes, or choose **Cancel**.
 
@@ -132,7 +132,8 @@ The **Repositories** export (`repositories-<organization>-<date>.csv`) has these
 | *Not found. This token can’t access the repository, or automations aren’t available in it.* | `404` on an automation endpoint | Give the token access to the repository, and check that automations are enabled there. |
 | *GitHub rejected the request: …* | `422`: GitHub refused the configuration | Read GitHub's message. It usually names the field, such as a trigger filter, model, or tool. |
 | *Waiting for GitHub’s rate limit* | GitHub asked the app to slow down | Nothing. The run resumes on its own when GitHub allows it. |
-| A notice that the organization's model policy can't be read | The token can't read the policy (owners only) | Nothing required. The app uses GitHub's published model list. |
+| A notice that the organization's model policy can't be read | The token can't read the policy (owners only) | Nothing required. The app uses GitHub's published model list, without graying out disabled models. To gray them out, connect with an organization owner's token that has the permissions above. |
+| A model is grayed out under **Disabled by your organization** | The organization's model policy disables it | Choose another model, or ask an organization owner to enable it. |
 | The list is missing an automation you expect | It's a shared automation someone else created | Choose **Check every repository**. |
 | *GitHub’s automation usage limit is reached for this period…* | `409` on a run | Wait for the period to reset. The batch stops so no more runs fail the same way. |
 | A run is **Unconfirmed** | The connection dropped while starting it | Check the automation's tasks on GitHub before running it again. |
