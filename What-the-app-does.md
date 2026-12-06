@@ -64,7 +64,7 @@ One list of the agent automations GitHub returns for the organization, so only r
 | Step | What happens |
 | --- | --- |
 | **1. Edit** | The same sectioned form as Create, filled in with the automation's current configuration, including its prompt. The type can't be changed after creation. |
-| **2. Review** | A before-and-after table of every changed field, and the exact `PATCH` request. Only changed fields are sent, and saved changes show in the list right away. |
+| **2. Review** | A before-and-after table of every changed field, and the exact `PATCH` request. Only changed fields are sent, and saved changes show in the list right away. When the repository has branch protection, Review also offers **Add Copilot cloud agent to the bypass list**, applied when you save, even with no other changes. |
 
 ### Run
 
@@ -88,7 +88,7 @@ Every repository the token can see, 50 per page, with its visibility, your acces
 
 ### Letting Copilot bypass branch protection
 
-Rules such as required signed commits can stop the cloud agent from pushing its `copilot/` branches. When Review finds selected repositories with branch protection, it offers **Add Copilot cloud agent to the bypass list**. While deploying, each repository's rulesets that apply to `copilot/` branches get Copilot cloud agent added to their bypass list; rules for everyone else stay the same.
+Rules such as required signed commits can stop the cloud agent from pushing its `copilot/` branches. When Review finds repositories with branch protection, in Create or Edit, it offers **Add Copilot cloud agent to the bypass list**. While deploying, or when an edit is saved, each repository's rulesets that apply to `copilot/` branches get Copilot cloud agent added to their bypass list; rules for everyone else stay the same.
 
 - Each ruleset's bypass list is read first and written back whole, with Copilot added, so no one already on it is dropped. A ruleset whose list can't be read isn't changed.
 - Organization rulesets cover every repository they target, so they change only when **Also change organization rulesets** is ticked, and each changes once per deploy.
