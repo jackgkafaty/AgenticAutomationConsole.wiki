@@ -120,6 +120,10 @@ An outcome is uncertain when the connection drops or GitHub returns a `5xx` erro
 - The service worker never intercepts non-`GET` requests, `/api/` paths, requests with an `Authorization` header, or cross-origin requests. GitHub data and tokens are never cached.
 - It's registered only in production builds, so it doesn't affect hot reload during development.
 
+## Container
+
+The [container image](https://github.com/jackgkafaty/AgenticAutomation_CLI/tree/main/Container) runs the same production build and the same `vite preview` server, with the local server and security headers, so everything above applies unchanged. Inside the container the server listens on every interface, because a container can't publish a server that listens only on `127.0.0.1`. Publishing it with `-p 127.0.0.1:4173:4173` keeps it reachable only from the computer running it, and the local server still refuses requests not addressed to `localhost` or `127.0.0.1`, as does Vite's host check. The token stays in the browser tab; the container keeps nothing.
+
 ## Source layout
 
 | Path | Contents |
@@ -133,3 +137,4 @@ An outcome is uncertain when the connection drops or GitHub returns a `5xx` erro
 | `src/styles/` | Theme tokens with GitHub Primer's light and dark values, Sass mixins, and global styles |
 | `public/` | Favicon, PWA manifest, and icons |
 | `scripts/` | Icon generator (Node built-ins only) |
+| `Container/` | The container image: Dockerfile, its ignore file, and the start script. Its workflow is `.github/workflows/container.yml` |

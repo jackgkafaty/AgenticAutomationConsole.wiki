@@ -14,8 +14,8 @@ The Agentic Automation Console is a local web app for managing [GitHub Copilot a
 | [What the app does](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/What-the-app-does) | Every screen and flow (connect, overview, view automations with edit, run, and delete, create and mass-deploy, repositories) and the safety checks around each write |
 | [API reference](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/API-reference) | Every GitHub REST endpoint the app calls, why and where it calls it, the token permission each needs, and a direct link to GitHub's documentation |
 | [Architecture](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Architecture) | How the browser app, the local server, and GitHub fit together, including pagination, rate limiting, retries, and security |
-| [User guide](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/User-guide) | Tokens, running the app, step-by-step walkthroughs, and troubleshooting |
-| [Development](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Development) | Project layout, scripts, tests, conventions, and how to add a new endpoint |
+| [User guide](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/User-guide) | Tokens, running the app with Docker or Node.js, step-by-step walkthroughs, and troubleshooting |
+| [Development](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Development) | Project layout, scripts, tests, conventions, the container image and how it's published, and how to add a new endpoint |
 
 ## At a glance
 
@@ -34,9 +34,18 @@ flowchart LR
 
 ## Quick start
 
+With Docker, there's nothing else to install. The image runs on Windows, macOS, and Linux:
+
+```sh
+docker pull ghcr.io/jackgkafaty/agentic-automation-console:latest
+docker run --rm -p 127.0.0.1:4173:4173 ghcr.io/jackgkafaty/agentic-automation-console:latest
+```
+
+Open <http://127.0.0.1:4173>, enter the organization name or URL, then a token. Or, with Node.js 22.12 or later:
+
 ```sh
 npm install
 npm run dev
 ```
 
-Open <http://127.0.0.1:5173>, enter the organization name or URL, then a token. See the [user guide](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/User-guide) for token permissions.
+Then open <http://127.0.0.1:5173>. See the [user guide](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/User-guide) for token permissions.

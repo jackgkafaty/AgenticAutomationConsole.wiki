@@ -1,6 +1,6 @@
 ## What you need
 
-- **Node.js 22.12 or later**, to run the app and its local server.
+- **Docker** to run the published image, or **Node.js 22.12 or later** to run the app and its local server from source.
 - **A current browser**, such as Chrome, Edge, Safari, or Firefox.
 - **A GitHub token** for a user with write access to the target repositories, as described next.
 - Repositories that are private or internal, with Copilot cloud agent and automations enabled.
@@ -28,6 +28,30 @@ With your organization's Copilot model policy, the model picker offers only the 
 
 ## Run the app
 
+### With Docker
+
+The published image holds the app as is, so no Node.js or npm is needed. It runs on Windows (Docker Desktop with Linux containers, its default), macOS (Intel and Apple silicon), and Linux.
+
+1. Pull the image:
+
+   ```sh
+   docker pull ghcr.io/jackgkafaty/agentic-automation-console:latest
+   ```
+
+2. Start it:
+
+   ```sh
+   docker run --rm -p 127.0.0.1:4173:4173 ghcr.io/jackgkafaty/agentic-automation-console:latest
+   ```
+
+3. Open <http://127.0.0.1:4173>. Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to stop it.
+
+To run it in the background, use `docker run -d --name agentic-automation-console -p 127.0.0.1:4173:4173 ghcr.io/jackgkafaty/agentic-automation-console:latest`, then `docker stop agentic-automation-console` and `docker start agentic-automation-console`. To use another port, change only the first number, for example `-p 127.0.0.1:8080:4173`. To update, pull the image again and start a new container. [Container/README.md](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/Container/README.md) has the details, including building the image yourself.
+
+Keep `127.0.0.1` in `-p`: it keeps the app reachable only from your own computer, as it is outside a container.
+
+### From source
+
 ```sh
 npm install
 npm run dev     # development, with hot reload, at http://127.0.0.1:5173
@@ -39,7 +63,7 @@ Or run the production build, which can be installed as an app:
 npm run local   # builds, then serves at http://127.0.0.1:4173
 ```
 
-To install it, open <http://127.0.0.1:4173>, then choose **Install app** in the header (Chrome or Edge) or **File → Add to Dock** (Safari). The installed app has shortcuts for Create, Edit, and Delete. It still needs `npm run local` running to reach GitHub.
+To install it, open <http://127.0.0.1:4173>, then choose **Install app** in the header (Chrome or Edge) or **File → Add to Dock** (Safari). The installed app has shortcuts for Create, Edit, and Delete. It still needs `npm run local`, or the container, running to reach GitHub.
 
 ## Connect
 
@@ -133,6 +157,10 @@ The **Repositories** export (`repositories-<organization>-<date>.csv`) has these
 | *GitHub rejected the request: …* | `422`: GitHub refused the configuration | Read GitHub's message. It usually names the field, such as a trigger filter, model, or tool. |
 | *Waiting for GitHub’s rate limit* | GitHub asked the app to slow down | Nothing. The run resumes on its own when GitHub allows it. |
 | A notice that the organization's model policy can't be read | The token can't read the policy (owners only) | Nothing required. The app uses GitHub's published model list, without graying out disabled models. To gray them out, connect with an organization owner's token that has the permissions above. |
+| `docker run` says port 4173 is already allocated | Another app or container uses that port | Use another host port, such as `-p 127.0.0.1:8080:4173`, then open <http://127.0.0.1:8080>. |
+| *Blocked request. This host is not allowed.* | The container was opened by a name other than `localhost` or `127.0.0.1` | Open <http://127.0.0.1:4173> or <http://localhost:4173>. |
+| Docker on Windows: *no matching manifest for windows/amd64* | Docker Desktop is set to Windows containers | Choose **Switch to Linux containers** from the Docker Desktop tray icon. |
+| Building the image fails to reach `registry.npmjs.org`, or a *blocked by your IT admin* notice appears | A company policy blocks the npm registry | Pull the published image instead, or build through your company's npm mirror as [Container/README.md](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/Container/README.md#build-it-yourself) describes. |
 | A model is grayed out under **Disabled by your organization** | The organization's model policy disables it | Choose another model, or ask an organization owner to enable it. |
 | The list is missing an automation you expect | It's a shared automation someone else created | Choose **Check every repository**. |
 | *GitHub’s automation usage limit is reached for this period…* | `409` on a run | Wait for the period to reset. The batch stops so no more runs fail the same way. |

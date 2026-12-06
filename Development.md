@@ -68,6 +68,29 @@ npm run typecheck && npm run lint && npm test && npm run build
 - `sw.js`, the service worker, whose precache list and version come from the build output.
 - `manifest.webmanifest` and the icons from `public/`.
 
+## Container image
+
+Everything container related is in [`Container/`](https://github.com/jackgkafaty/AgenticAutomation_CLI/tree/main/Container), except the workflow, which GitHub only reads from `.github/workflows`. The app isn't changed for it.
+
+| File | Purpose |
+| --- | --- |
+| [`Container/Dockerfile`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/Container/Dockerfile) | Builds the image in three stages |
+| [`Container/Dockerfile.dockerignore`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/Container/Dockerfile.dockerignore) | Keeps `node_modules`, `dist`, and Git data out of the build context |
+| [`Container/start.mjs`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/Container/start.mjs) | Starts the app's `vite preview` on port 4173 and passes Ctrl+C and `docker stop` on to it, since Node as PID 1 would ignore Ctrl+C |
+| [`.github/workflows/container.yml`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/.github/workflows/container.yml) | Builds and publishes the image to GitHub Container Registry |
+
+How the image is built:
+
+1. **Build**, natively on the build machine: `npm ci` from `package-lock.json`, then `npm run build`. The output in `dist/` is the same for every platform.
+2. **Packages**, also on the build machine: `npm ci --os=linux --cpu=<x64|arm64> --libc=musl` installs the exact locked packages with the native binaries (Rolldown, LightningCSS) for the image's platform, so the arm64 image builds on an amd64 runner without emulation.
+3. **Image**: `node:24-alpine` with those packages, `dist/`, `server/`, `vite.config.ts`, `package.json`, and `start.mjs`. It runs as the `node` user, listens on every interface inside the container (the app's config listens on `127.0.0.1`, which can't be published), and has a health check.
+
+The workflow builds `linux/amd64` and `linux/arm64` whenever the app or container files change on `main`, for `v*` tags, and on demand. It publishes `latest` and `sha-<commit>` for `main`, and the version for tags, with build provenance and an SBOM. Pull requests build without publishing. Actions are pinned to commit SHAs. The package is public.
+
+If the image ever needs more of the repository at run time than `dist/`, `server/`, `vite.config.ts`, and `package.json`, add it to the Dockerfile's last stage and to the workflow's `paths`.
+
+To build locally, run `docker build -f Container/Dockerfile -t agentic-automation-console .` from the repository root. It needs `registry.npmjs.org`, or a company npm mirror passed as a build secret (`--secret id=npmrc,src=<npmrc file>`) that carries every locked version. On 2026-12-06 the Microsoft npm feed didn't carry `minimatch` 11.0.10, so that route failed and the published image was the way to run it.
+
 ## Editing this wiki
 
 The wiki is its own Git repository. Edit pages on GitHub, or clone it:

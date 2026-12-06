@@ -8,8 +8,10 @@
   - [Endpoints not used yet](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/API-reference#agent-automation-endpoints-the-app-doesnt-use-yet)
 - [Architecture](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Architecture)
 - [User guide](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/User-guide)
+  - [Run with Docker](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/User-guide#with-docker)
   - [Troubleshooting](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/User-guide#troubleshooting)
 - [Development](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Development)
+  - [Container image](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Development#container-image)
 
 **Links**
 
