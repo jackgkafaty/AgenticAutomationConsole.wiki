@@ -29,8 +29,8 @@ The token stays in the page's memory and is never saved, so refreshing the page 
 The console looks like GitHub itself, in light or dark:
 
 - **Header:** the app and the organization, a theme toggle, **Install app** when the browser supports installing it, and your avatar, which shows who you're signed in as and **Sign out**.
-- **Tabs:** **Overview**, **Automations**, and **Repositories**, with counts. On every page, the right end of the tab bar shows how many repositories have loaded (and which page is loading) and the progress of **Check every repository**.
-- **Sidebar:** on the Automations tab, **View automations** and **Create automation**, with **Collapse sidebar** at the bottom to shrink it to an icon rail. The app remembers the choice.
+- **Tabs:** **Overview**, **Agent Automation**, and **Repositories**, with counts. On every page, the right end of the tab bar shows how many repositories have loaded (and which page is loading) and the progress of **Check every repository**.
+- **Sidebar:** on the Agent Automation tab, **View automations** and **Create automation**, with **Collapse sidebar** at the bottom to shrink it to an icon rail. The app remembers the choice.
 - The header, tabs, and sidebar stay in place; only the page content scrolls.
 
 ### Overview
@@ -50,9 +50,9 @@ The form follows GitHub's New automation page:
 
 | Part | Fields |
 | --- | --- |
-| **Name and type** | A name (up to 70 characters), the type, and **Enabled**. **Personal** automations are visible only to you, run as you, and are billed to you. **Shared** automations are visible to everyone with access to the repository, run as Copilot, and are billed to the repository owner. |
-| **Triggers** | **Choose a trigger** adds any trigger GitHub lists, grouped as Schedule, Issues, Pull requests, Discussions, GitHub Actions, Security alerts, Other automations, and Other. Each trigger shows its own filter fields, such as labels, paths, or a search query, and its **Run permissions** where supported. Without a trigger, the automation runs only when started manually. |
-| **Prompt** | What Copilot should do on each run, up to 10,000 characters. The model and reasoning effort pickers sit along the bottom of the prompt box. Choose a model or **Auto**; if the token can read the organization's model policy, only the models it enables are listed. |
+| **Name and type** | A name (up to 70 characters), the type (side by side), and an **Enabled** toggle. **Personal** automations are visible only to you, run as you, and are billed to you. **Shared** automations are visible to everyone with access to the repository, run as Copilot, and are billed to the repository owner. |
+| **Triggers** | **Choose a trigger** adds any trigger GitHub lists, grouped as Schedule, Issues, Pull requests, Discussions, GitHub Actions, Security alerts, Other automations, and Other. Each trigger is a card with its icon and description, **Configured tools can change** (anything in the repository, or only the item that started the run), **Include activity from Copilot in the cloud**, and its filters, such as labels, paths, or a search query, under **More options**. Without a trigger, the automation runs only when started manually. |
+| **Prompt** | What Copilot should do on each run, up to 10,000 characters. The model and reasoning effort pickers sit along the bottom of the prompt box, with each provider’s logo. Choose a model or **Auto**; if the token can read the organization's model policy, only the models it enables are listed. |
 | **Permissions** | Pick the tools the automation can use, with **Select all read-only** as a shortcut. Also set who can start event-triggered runs and whether **Continuous history** is on. |
 
 ### View automations

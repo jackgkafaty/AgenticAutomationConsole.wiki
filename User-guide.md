@@ -53,7 +53,7 @@ The token stays in the page's memory only. Refreshing the page or choosing **Sig
 1. Choose **Create automation**.
 2. **Configure.** Fill in the form:
    - **Name and type.** Give the automation a name and choose its type. **Shared** is visible to everyone with access to the repository and runs as Copilot. **Personal** is yours alone and runs as you.
-   - **Triggers.** Use **Choose a trigger** to add each event or schedule. Fill in any filters, and choose the run permissions where offered.
+   - **Triggers.** Use **Choose a trigger** to add each event or schedule. Set what its tools can change and whether Copilot activity counts, and open **More options** for filters.
    - **Prompt.** Describe what the agent should do. Pick the model and reasoning effort along the bottom of the prompt box, or leave the model on **Auto**.
    - **Permissions.** Choose tools, who can start event-triggered runs, and whether continuous history is on.
 
@@ -69,7 +69,7 @@ The token stays in the page's memory only. Refreshing the page or choosing **Sig
 
 ## Work with automations
 
-Open **Automations**, or choose **View automations** on Overview. The list shows the agent automations GitHub returns for the organization: everything you created, in one request. To include shared automations other people created, choose **Check every repository**; its progress also shows in the tab bar. Filter by name or type to find what you need.
+Open **Agent Automation**, or choose **View automations** on Overview. The list shows the agent automations GitHub returns for the organization: everything you created, in one request. To include shared automations other people created, choose **Check every repository**; its progress also shows in the tab bar. Filter by name or type to find what you need.
 
 ### Edit one
 
