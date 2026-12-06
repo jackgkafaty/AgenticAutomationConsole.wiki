@@ -1,16 +1,17 @@
-The Agentic Automation Console is a local web app for managing [GitHub Copilot agent automations](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10) across every repository in an organization. It covers three jobs:
+The Agentic Automation Console is a local web app for managing [GitHub Copilot agent automations](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10) across every repository in an organization. It looks like GitHub itself, in light and dark, and covers:
 
-- **Create.** Configure an automation once, then deploy it to one repository or thousands.
-- **Edit.** Change any agent automation the API returns for the organization.
-- **Delete.** Pick automations from the organization's list and remove them, from one repository or many.
+- **Overview.** The landing page: the app, and what your token can see in the organization.
+- **View automations.** Every agent automation the API returns for the organization, in one list. Edit one, or run or delete any selection.
+- **Create automation.** Configure an automation once, then deploy it to one repository or thousands.
+- **Repositories.** Every repository, and whether it can hold automations.
 
 ## Pages
 
 | Page | What it covers |
 | --- | --- |
-| [What the app does](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/What-the-app-does) | Every screen and flow (connect, create and mass-deploy, edit, delete) and the safety checks around each write |
+| [What the app does](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/What-the-app-does) | Every screen and flow (connect, overview, view automations with edit, run, and delete, create and mass-deploy, repositories) and the safety checks around each write |
 | [API reference](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/API-reference) | Every GitHub REST endpoint the app calls, why and where it calls it, the token permission each needs, and a direct link to GitHub's documentation |
-| [Architecture](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Architecture) | How the browser app, the local API companion, and GitHub fit together, including pagination, rate limiting, retries, and security |
+| [Architecture](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Architecture) | How the browser app, the local server, and GitHub fit together, including pagination, rate limiting, retries, and security |
 | [User guide](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/User-guide) | Tokens, running the app, step-by-step walkthroughs, and troubleshooting |
 | [Development](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Development) | Project layout, scripts, tests, conventions, and how to add a new endpoint |
 
@@ -19,13 +20,13 @@ The Agentic Automation Console is a local web app for managing [GitHub Copilot a
 - **Live data only.** Everything on screen comes from the GitHub REST API, version `2026-03-10`. The agent automation endpoints are in public preview.
 - **Built for scale.** One paginated request lists every automation you created across all repositories. Optional full checks list each repository in parallel, throttled to stay within GitHub's rate limits.
 - **Careful writes.** Writes run one repository at a time. Each repository is checked again right before its write, and every result is reported per repository.
-- **Your token stays on your computer.** The browser keeps it in memory only, and a loopback-only companion forwards an allowlist of routes to `api.github.com`.
+- **Your token stays on your computer.** The browser keeps it in memory only, and a loopback-only local server forwards an allowlist of routes to `api.github.com`.
 - **Comfortable to use.** It has light and dark themes and GitHub's fonts, and installs as a progressive web app.
 
 ```mermaid
 flowchart LR
   user([You]) --> app["Browser app<br/>React + TypeScript"]
-  app -- "same-origin /api/github/*" --> companion["API companion<br/>127.0.0.1 only"]
+  app -- "same-origin /api/github/*" --> companion["Local server<br/>127.0.0.1 only"]
   companion -- "HTTPS, X-GitHub-Api-Version: 2026-03-10" --> github[("api.github.com")]
 ```
 

@@ -1,4 +1,4 @@
-The app is a React single-page app paired with a small API companion that runs on your computer. There's no backend service and no database. The browser holds the session, and GitHub holds the data.
+The app is a React single-page app paired with a small local server that runs on your computer. There's no backend service and no database. The browser holds the session, and GitHub holds the data.
 
 ```mermaid
 flowchart LR
@@ -9,25 +9,25 @@ flowchart LR
     sw["Service worker<br/>app shell only"]
     ui --> state --> client
   end
-  subgraph companion["API companion (Vite plugin, loopback only)"]
+  subgraph companion["Local server (Vite plugin, loopback only)"]
     guard["Request guard<br/>origin · route allowlist · limits"]
   end
   client -- "/api/github/* + Bearer token<br/>same origin at 127.0.0.1" --> guard
   guard -- "pinned X-GitHub-Api-Version: 2026-03-10" --> gh[("api.github.com")]
 ```
 
-## Why there's an API companion
+## Why there's a local server
 
-GitHub's agent automation endpoints reject browser cross-origin requests: the CORS preflight to `/agents/*` returns `401` or `404`. So the browser can't call `api.github.com` directly. Instead, it calls paths under `/api/github/`, and a companion built into the Vite dev and preview servers forwards them ([`server/githubProxy.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/githubProxy.ts)). Those calls are same-origin.
+GitHub's agent automation endpoints reject browser cross-origin requests: the CORS preflight to `/agents/*` returns `401` or `404`. So the browser can't call `api.github.com` directly. Instead, it calls paths under `/api/github/`, and a local server built into the Vite dev and preview servers forwards them ([`server/githubProxy.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/githubProxy.ts)). Those calls are same-origin.
 
-The companion is deliberately narrow:
+The local server is deliberately narrow:
 
 | Guard | Behavior |
 | --- | --- |
 | Loopback only | The `Host` header must be `127.0.0.1`, `localhost`, or `[::1]`. |
 | Same origin | `Origin`, when present, must match the page's own origin, and `Sec-Fetch-Site` must be `same-origin` when present. Every request must also carry the app's `X-Automation-Console` header. |
-| Route allowlist | Only the 12 routes in the [API reference](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/API-reference) are forwarded, each with its allowed methods and query parameters. Owner, repository, and automation ID segments are validated by pattern. Anything else is rejected before it leaves your computer. |
-| Token format | The `Authorization` header must look like a GitHub token (`Bearer` or `token`). The companion forwards it but never stores or logs it. Only writes are logged, and only their method, path, and status. |
+| Route allowlist | Only the 13 routes in the [API reference](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/API-reference) are forwarded, each with its allowed methods and query parameters. Owner, repository, and automation ID segments are validated by pattern. Anything else is rejected before it leaves your computer. |
+| Token format | The `Authorization` header must look like a GitHub token (`Bearer` or `token`). The local server forwards it but never stores or logs it. Only writes are logged, and only their method, path, and status. |
 | Limits | Request bodies are capped at 1 MiB, and upstream calls time out after 30 seconds. |
 | Redirects | Only `GET` requests follow redirects, at most 3, and only within `api.github.com`, so the token never goes to another host. |
 | Pinned version | Every request carries `X-GitHub-Api-Version: 2026-03-10`, `Accept: application/vnd.github+json`, and the app's user agent. |
@@ -54,11 +54,15 @@ Reviews use [`useRepoCheck`](https://github.com/jackgkafaty/AgenticAutomation_CL
 
 The quick check returns only automations you created. The full check also finds shared automations other people created. In Create, a failed quick check falls back to the full check automatically. In Edit and Delete, a failed quick check offers **Try again** or the full check instead, so a scan of thousands of repositories never starts unprompted. While a full check runs, the quick results stay on screen, and you can stop it at any time.
 
-Edit and Delete share one automation list: [`useAutomationInventory`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/state/useAutomationInventory.ts) loads it, and [`AutomationInventoryPanel`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/pages/AutomationInventory.tsx) shows it, with one selection in Edit and any number in Delete.
+## Pages and navigation
+
+[`Workspace`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/pages/Workspace.tsx) is the signed-in shell: GitHub's header, the **Overview**, **Automations**, and **Repositories** tabs, the collapsible Automations sidebar, and the current page. Pages are state, not URLs: [`AutomationsPage`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/pages/AutomationsPage.tsx) is the hub, and Edit, Run, and Delete open from its rows or its selection, then return to it. The list's filters and selection survive the round trip.
+
+`Workspace` also owns the automation list, [`useAutomationInventory`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/state/useAutomationInventory.ts), so the hub, the Overview summary, and the tab bar share one copy. Saved edits and deletions update it in place, without asking GitHub for the whole list again; a created automation refreshes it. [`ScanStatus`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/pages/ScanStatus.tsx) shows repository loading and the full check's progress in the tab bar on every page.
 
 ## Bulk writes: the job runner
 
-[`useJobRunner`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/state/useJobRunner.ts) runs Create and Delete as a queue of tasks, one per repository for Create and one per selected automation for Delete:
+[`useJobRunner`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/state/useJobRunner.ts) runs Create, Run, and Delete as a queue of tasks, one per repository for Create and one per selected automation for Run and Delete:
 
 ```mermaid
 stateDiagram-v2
@@ -85,6 +89,7 @@ Each write task protects itself:
 | --- | --- | --- |
 | Create ([`src/pages/create/plan.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/pages/create/plan.ts)) | Lists the repository's automations again and skips it if a matching name and type now exists | Lists the repository again. It counts as created if the automation is there, and otherwise retries once. |
 | Delete ([`src/pages/delete/plan.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/pages/delete/plan.ts)) | Gets the automation by ID and skips it if its name or type changed. A `404` means it was already deleted. | Gets it by ID again. It counts as deleted on a `404`, and otherwise retries once. |
+| Run ([`src/pages/run/plan.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/pages/run/plan.ts)) | Sends one manual run with the optional context. A `409` (usage limit reached) stops the batch. | Reported as unconfirmed and never retried, since a retry could start a second run. |
 | Edit | Sends only the changed fields in one `PATCH` | Shows the error, and you can save again |
 
 An outcome is uncertain when the connection drops or GitHub returns a `5xx` error.
@@ -104,7 +109,7 @@ An outcome is uncertain when the connection drops or GitHub returns a `5xx` erro
 
 ## Progressive web app
 
-- `public/manifest.webmanifest` defines the app name, icons, theme colors, and shortcuts for Create, Edit, and Delete. Each shortcut opens `?action=create`, `?action=edit`, or `?action=delete`, and that action starts right after you connect.
+- `public/manifest.webmanifest` defines the app name, icons, theme colors, and shortcuts for View automations and Create automation. Each shortcut opens `?action=view` or `?action=create`, and that page opens right after you connect. Older `?action=edit` and `?action=delete` shortcuts open the automations list.
 - The build generates `sw.js` ([`server/serviceWorker.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/serviceWorker.ts)), versioned by a hash of the bundle. It precaches the app shell, fonts, and icons, and loads pages network-first, so the app opens even when the server is down.
 - The service worker never intercepts non-`GET` requests, `/api/` paths, requests with an `Authorization` header, or cross-origin requests. GitHub data and tokens are never cached.
 - It's registered only in production builds, so it doesn't affect hot reload during development.
@@ -113,12 +118,12 @@ An outcome is uncertain when the connection drops or GitHub returns a `5xx` erro
 
 | Path | Contents |
 | --- | --- |
-| `server/` | Vite plugins: the API companion, the CSP injector, and the service worker generator, with tests |
+| `server/` | Vite plugins: the local server, the CSP injector, and the service worker generator, with tests |
 | `src/api/` | HTTP client, typed GitHub endpoint functions, error classes, retry policy, `Link` header parsing, and API types |
 | `src/state/` | Session context, quick and full checks, the job runner, theme, and PWA install handling |
 | `src/lib/` | Pure logic: drafts and payloads, triggers, tools, models, eligibility, the automation inventory, listbox helpers, and formatting |
-| `src/pages/` | Connect, Home, and the Create, Edit, and Delete flows, with each flow's planning logic |
+| `src/pages/` | Connect, the signed-in shell (header, tabs, sidebar), Overview, the automations hub, Repositories, and the Create, Edit, Run, and Delete flows, with each flow's planning logic |
 | `src/components/` | UI building blocks (`ui/`), the automation form (`automation/`), the repository picker (`repos/`), and run progress and ledgers (`run/`) |
-| `src/styles/` | Theme tokens, Sass mixins, and global styles |
+| `src/styles/` | Theme tokens with GitHub Primer's light and dark values, Sass mixins, and global styles |
 | `public/` | Favicon, PWA manifest, and icons |
 | `scripts/` | Icon generator (Node built-ins only) |

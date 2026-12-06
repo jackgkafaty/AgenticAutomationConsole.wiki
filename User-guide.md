@@ -1,6 +1,6 @@
 ## What you need
 
-- **Node.js 22.12 or later**, to run the app and its local API companion.
+- **Node.js 22.12 or later**, to run the app and its local server.
 - **A current browser**, such as Chrome, Edge, Safari, or Firefox.
 - **A GitHub token** for a user with write access to the target repositories, as described next.
 - Repositories that are private or internal, with Copilot cloud agent and automations enabled.
@@ -43,8 +43,8 @@ To install it, open <http://127.0.0.1:4173>, then choose **Install app** in the 
 
 ## Connect
 
-1. Enter the organization name, such as `octo-org`, or paste its URL, then choose **Continue**.
-2. Paste the token, then choose **Connect**. The app checks the token against GitHub, then opens the actions page.
+1. Enter the organization name, or paste its github.com address, then choose **Continue**.
+2. Paste the token, then choose **Connect**. The app checks the token against GitHub, then opens **Overview**. The tab bar shows repositories loading in the background.
 
 The token stays in the page's memory only. Refreshing the page or choosing **Sign out** clears it.
 
@@ -68,33 +68,39 @@ The token stays in the page's memory only. Refreshing the page or choosing **Sig
    - If GitHub rejects the configuration, the run pauses so you can **Stop** or **Continue with the rest**.
    - Choose **Download report (CSV)** when the run ends.
 
-## Edit an automation
+## Work with automations
 
-1. Choose **Edit automation**. The list shows the agent automations GitHub returns for the organization: everything you created, in one request.
-2. To include shared automations other people created, choose **Check every repository**.
-3. Filter by automation or repository name, or by type, then select one and choose **Edit**.
-4. Change what you need, then choose **Review changes**.
-5. Check the before-and-after table, then choose **Save changes**. Only the changed fields are sent.
+Open **Automations**, or choose **View automations** on Overview. The list shows the agent automations GitHub returns for the organization: everything you created, in one request. To include shared automations other people created, choose **Check every repository**; its progress also shows in the tab bar. Filter by name or type to find what you need.
 
-## Delete an automation
+### Edit one
 
-1. Choose **Delete automation**. The list shows the same agent automations as Edit.
-2. To include shared automations other people created, choose **Check every repository**.
-3. Tick the automations to delete. To remove one automation from many repositories, filter by its name, then choose **Select *N* matching**. **Selected** shows what you've picked.
-4. Choose **Review deletion** and check the list, which groups the selection by name. Type the organization name, then choose **Delete *N* automations**.
-5. Watch the progress, then choose **Download report (CSV)**. **Delete more automations** returns to the list.
+1. Choose **Edit** on its row, or its name.
+2. Change what you need, then choose **Review changes**.
+3. Check the before-and-after table, then choose **Save changes**. Only the changed fields are sent.
+
+### Run some
+
+1. Choose **Run** on a row, or tick rows and choose **Run** in the list header.
+2. Check the list, which groups the selection by name. Optionally add **Context** for this run only.
+3. Choose **Run *N* automations**, then watch each one start. Each result shows the task ID GitHub returned.
+
+### Delete some
+
+1. Choose **Delete** on a row, or tick rows and choose **Delete** in the list header. To remove one automation from many repositories, filter by its name, then choose **Select all *N* matching**.
+2. Check the list, which groups the selection by name. Type the organization name, then choose **Delete *N* automations**.
+3. Watch the progress, then choose **Download report (CSV)** or **Back to automations**.
 
 ## Reports
 
-Create and Delete each produce a CSV report with these columns:
+Create, Run, and Delete each produce a CSV report with these columns:
 
 | Column | Contents |
 | --- | --- |
-| Automation | Delete only: the automation's name |
+| Automation | Run and Delete: the automation's name |
 | Repository | `owner/name` |
 | Result | **Succeeded**, **Skipped**, **Failed**, or **Uncertain**. Create also lists repositories it didn't attempt, with the reason, such as *Not deployed: Already exists*. |
 | Details | What happened, in plain language |
-| Automation ID | The created, existing, or deleted automation's ID |
+| Automation ID | The created, existing, or deleted automation's ID. Run reports a **Task ID** instead. |
 
 ## Troubleshooting
 
@@ -107,8 +113,10 @@ Create and Delete each produce a CSV report with these columns:
 | *GitHub rejected the request: …* | `422`: GitHub refused the configuration | Read GitHub's message. It usually names the field, such as a trigger filter, model, or tool. |
 | *Waiting for GitHub’s rate limit* | GitHub asked the app to slow down | Nothing. The run resumes on its own when GitHub allows it. |
 | A notice that the organization's model policy can't be read | The token can't read the policy (owners only) | Nothing required. The app uses GitHub's published model list. |
-| Edit or Delete doesn't list an automation you expect | It's a shared automation someone else created | Choose **Check every repository**. |
+| The list is missing an automation you expect | It's a shared automation someone else created | Choose **Check every repository**. |
+| *GitHub’s automation usage limit is reached for this period…* | `409` on a run | Wait for the period to reset. The batch stops so no more runs fail the same way. |
+| A run is **Unconfirmed** | The connection dropped while starting it | Check the automation's tasks on GitHub before running it again. |
 | A repository can't be selected | It isn't eligible: archived, disabled, public, or no write access | The reason is shown on its row. Fix the repository, or leave it out. |
-| *Could not reach the local API companion. Make sure the app is still running (npm run dev).* | The dev or preview server stopped | Start `npm run dev` or `npm run local` again. |
+| *Could not reach the app’s local server. Make sure it’s still running (npm run dev).* | The dev or preview server stopped | Start `npm run dev` or `npm run local` again. |
 | You're signed out after a refresh | Tokens are never saved | Connect again. |
 | `npm install` fails with `EALLOWREMOTE` | npm 12 refuses tarballs from your registry's storage host | Run `npm install --allow-remote=all` for that install. |

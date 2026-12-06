@@ -6,24 +6,35 @@ Every value on screen comes live from the GitHub REST API. The app never shows s
 
 ```mermaid
 flowchart TD
-  connect["Connect<br/>organization, then token"] --> home{"Home: All actions"}
-  home --> create["Create automation<br/>Configure → Repositories → Review → Deploy"]
-  home --> edit["Edit automation<br/>Automation → Edit → Review"]
-  home --> delete["Delete automation<br/>Automations → Review → Delete"]
+  connect["Connect<br/>organization, then token"] --> overview{"Overview<br/>logo, introduction, organization summary"}
+  overview --> hub["View automations<br/>one list: filter, select, check every repository"]
+  overview --> create["Create automation<br/>Configure → Repositories → Review → Deploy"]
+  overview --> repos["Repositories<br/>eligibility of every repository"]
+  hub --> edit["Edit<br/>Edit → Review"]
+  hub --> run["Run<br/>Review → Run"]
+  hub --> delete["Delete<br/>Review → Delete"]
 ```
 
 ### Connect
 
-1. **Organization.** Enter the organization's name or paste its GitHub URL, such as `octo-org` or `https://github.com/octo-org`.
+1. **Organization.** Enter the organization's name, or paste its github.com address.
 2. **Token.** Paste a fine-grained or classic personal access token. The app checks it right away:
    - [Get the authenticated user](https://docs.github.com/en/enterprise-cloud@latest/rest/users/users?apiVersion=2026-03-10#get-the-authenticated-user) confirms the token works and who it belongs to.
    - [Get an organization](https://docs.github.com/en/enterprise-cloud@latest/rest/orgs/orgs?apiVersion=2026-03-10#get-an-organization) confirms the token can see the organization.
 
 The token stays in the page's memory and is never saved, so refreshing the page or choosing **Sign out** signs you out. Once you're connected, the app loads every repository in the organization in the background, fetching pages in parallel.
 
-### Home
+### Layout
 
-The home page shows three actions: **Create automation**, **Edit automation**, and **Delete automation**. The header shows the organization, who you're signed in as, a theme toggle, and **Install app** when the browser supports installing it.
+The console looks like GitHub itself, in light or dark:
+
+- **Header:** the app and the organization, a theme toggle, **Install app** when the browser supports installing it, and your avatar, which shows who you're signed in as and **Sign out**.
+- **Tabs:** **Overview**, **Automations**, and **Repositories**, with counts. On every page, the right end of the tab bar shows how many repositories have loaded (and which page is loading) and the progress of **Check every repository**.
+- **Sidebar:** on the Automations tab, **View automations** and **Create automation**. Collapse it to an icon rail to make room; the app remembers the choice.
+
+### Overview
+
+The landing page. It shows the app's logo and what the app does, with **View automations** and **Create automation**, and a summary of the organization: repositories loaded (with a progress bar while they load), how many are eligible, your automations, and how you're signed in.
 
 ### Create automation (mass deployment)
 
@@ -44,23 +55,36 @@ The Configure form has five sections:
 | **Model** | Choose a model, or **Auto** to let GitHub pick. If the token can read the organization's model policy, the list shows only the models it enables. Otherwise it shows GitHub's published Copilot cloud agent models. **Reasoning effort** offers only the levels the chosen model supports. |
 | **Permissions** | Pick the tools the automation can use, with **Select all read-only** as a shortcut. Also set who can start event-triggered runs (follow the organization or repository policy, only people with write access, or anyone the policy allows) and whether **Continuous history** is on. |
 
-### Edit automation
+### View automations
+
+One list of the agent automations GitHub returns for the organization, so only repositories that actually have one appear. Filter by automation or repository name, or by type (**Shared**, **Personal**, or **Selected**). Each row shows the repository, trigger count, model, and last update, with **Edit**, **Run**, and **Delete**. Tick rows, the header checkbox for the page, or **Select all *N*** to run or delete many at once. **Check every repository** adds shared automations other people created, and **New automation** opens Create.
+
+### Edit
 
 | Step | What happens |
 | --- | --- |
-| **1. Automation** | The page opens on a list of agent automations GitHub returns for the organization, so only repositories that actually have one appear. Filter by automation or repository name, or by type (Shared or Personal). Each row shows the repository, trigger count, model, and last update. **Check every repository** adds shared automations other people created. |
-| **2. Edit** | The same sectioned form as Create, filled in with the automation's current configuration, including its prompt. The type can't be changed after creation. |
-| **3. Review** | A before-and-after table of every changed field, and the exact `PATCH` request. Only changed fields are sent. |
+| **1. Edit** | The same sectioned form as Create, filled in with the automation's current configuration, including its prompt. The type can't be changed after creation. |
+| **2. Review** | A before-and-after table of every changed field, and the exact `PATCH` request. Only changed fields are sent, and saved changes show in the list right away. |
 
-### Delete automation
+### Run
 
 | Step | What happens |
 | --- | --- |
-| **1. Automations** | The same list as Edit, with a checkbox on each row. Select any number of automations. To clear one automation from many repositories, filter by its name and choose **Select *N* matching**. **Selected** shows everything you've picked, and **Check every repository** adds shared automations other people created. |
-| **2. Review** | The selection grouped by name and type, with the repositories each one is in. Confirm by typing the organization name. |
-| **3. Delete** | Deletions run one automation at a time, with the same progress, pause, stop, and report controls as Deploy. **Delete more automations** returns to the list without the ones you deleted. |
+| **1. Review** | The selection grouped by name and type, with the repositories each one is in, whose AI credits the runs use, and an optional **Context** of up to 10,000 characters that's added to each automation's prompt for this run only. |
+| **2. Run** | Runs start one at a time, at least a second apart, with the same progress, pause, stop, and report controls as Deploy. Each result shows the task ID GitHub returned; GitHub creates the task in the background. |
 
-Every row is one automation, deleted by its own ID, so automations that share a name in one repository are listed and chosen separately.
+### Delete
+
+| Step | What happens |
+| --- | --- |
+| **1. Review** | The selection grouped by name and type, with the repositories each one is in. Confirm by typing the organization name. |
+| **2. Delete** | Deletions run one automation at a time, with the same progress, pause, stop, and report controls as Deploy. Deleted automations leave the list when you go back. |
+
+Every row is one automation, run or deleted by its own ID, so automations that share a name in one repository are listed and chosen separately.
+
+### Repositories
+
+Every repository the token can see, 50 per page, with its visibility, your access, its last push, and whether it can hold automations. Search by name, and filter by eligibility.
 
 ## Which repositories are eligible
 
@@ -81,6 +105,7 @@ Automations also need Copilot cloud agent and automations enabled for the reposi
 - **No duplicates.** Before each create, the app lists that repository's automations again and skips it if a match appeared since the review.
 - **Delete by ID only.** Each automation is fetched by ID right before it's deleted. If it was renamed or its type changed after you selected it, it's skipped.
 - **No double writes.** If a connection drops mid-write, the app reads the current state before retrying, so a write that may have gone through isn't repeated.
+- **Runs aren't retried.** A run whose connection dropped is reported as unconfirmed instead of started again, since a retry could start a second run. A usage-limit response (`409`) stops the batch.
 - **Typed confirmation.** Deletions need the organization name typed in first.
 - **Pauses for review.** If GitHub rejects the configuration (`422`) or reports missing permissions, the run pauses so you can stop or continue. A rejected token (`401`) stops the run.
 - **Rate-limit aware.** Writes are spaced at least a second apart, and every request respects GitHub's rate-limit headers.
@@ -92,4 +117,4 @@ Automations also need Copilot cloud agent and automations enabled for the reposi
 - [List automations for user](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#list-automations-for-user) returns only automations you created. Shared automations other people created show up when you choose **Check every repository**, which takes about 6 minutes for 4,000 repositories.
 - Other people's personal automations are never visible to you.
 - Edit changes one automation at a time.
-- The app needs its API companion, because GitHub's agent automation endpoints don't accept requests made directly from a browser. [Architecture](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Architecture) has the details.
+- The app needs its local server, because GitHub's agent automation endpoints don't accept requests made directly from a browser. [Architecture](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Architecture) has the details.
