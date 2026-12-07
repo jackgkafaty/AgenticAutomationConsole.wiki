@@ -43,7 +43,7 @@ The local server also serves `POST /api/copilot/improve-prompt` ([`server/copilo
 | Clean environment | The runtime gets an empty environment apart from `PATH`, a temporary `HOME`, and proxy and certificate settings when they're set. |
 | Throwaway home | Its Copilot home and working folder is a new temporary folder, deleted afterwards. Nothing in `~/.copilot` applies (settings, MCP servers, skills, plugins, or instructions), and the prompt isn't kept. |
 | No tools | Copilot gets no tools, and every permission request is refused. Its instructions are replaced with the app's own, and the prompt and tool list are passed as information, never as instructions. |
-| Checked suggestions | Copilot answers in a JSON schema the model enforces: the improved prompt, and the listed tools it needs that aren't enabled yet, with a reason each. The server keeps only tools that were in the request and aren't enabled, at most 20, with each reason on one line. The dialog adds only the ones the person keeps checked, and never removes a tool. |
+| Checked suggestions | Copilot answers in a JSON schema the model enforces: the improved prompt, and the listed tools it needs that aren't enabled yet, with a reason each. The server keeps only tools that were in the request and aren't enabled, at most 30, with each reason on one line. The dialog adds only the ones the person keeps checked, and never removes a tool. |
 | Limits | Prompts of up to 10,000 characters, one improvement at a time, two minutes each. Closing the dialog or the page stops it. |
 | Logs | Only the outcome is logged, never the prompt, the reply, or the token. |
 
