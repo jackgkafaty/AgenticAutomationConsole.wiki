@@ -18,6 +18,7 @@
 | `npm run build` | Type-checks, then builds the production site into `dist/` |
 | `npm run preview` | Serves an existing `dist/` build, with the local server, at <http://127.0.0.1:4173> |
 | `npm run local` | Runs `build`, then `preview` |
+| `npm run prod` | Runs `build`, then serves it with the container's production server, `Container/server.mjs`, at <http://127.0.0.1:4173>. Needs Node.js 22.18 or later, which loads the app's TypeScript server modules directly. Add `-- --port 8080` for another port |
 | `npm run typecheck` | Runs the TypeScript project build (`tsc -b`) |
 | `npm run lint` | Runs ESLint |
 | `npm test` | Runs every Vitest suite once |
@@ -76,15 +77,15 @@ Everything container related is in [`Container/`](https://github.com/jackgkafaty
 | --- | --- |
 | [`Container/Dockerfile`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/Container/Dockerfile) | Builds the image in three stages |
 | [`Container/Dockerfile.dockerignore`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/Container/Dockerfile.dockerignore) | Keeps `node_modules`, `dist`, and Git data out of the build context |
-| [`Container/server.mjs`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/Container/server.mjs) | The production server on port 4173. It serves `dist/`, loads the app's `server/githubProxy.ts` and `server/contentSecurityPolicy.ts` as TypeScript so the proxy and security headers match `vite preview` exactly, caches hashed assets for a year, refuses host names other than `localhost` and IP addresses, and stops on Ctrl+C or `docker stop` |
+| [`Container/server.mjs`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/Container/server.mjs) | The production server on port 4173, also run by `npm run prod`. It listens on `127.0.0.1` unless given `--host` (the image passes `--host 0.0.0.0`) and takes `--port`. It serves `dist/`, loads the app's `server/githubProxy.ts` and `server/contentSecurityPolicy.ts` as TypeScript so the proxy and security headers match `vite preview` exactly, caches hashed assets for a year, refuses host names other than `localhost` and IP addresses, and stops on Ctrl+C or `docker stop` |
 | [`.github/workflows/container.yml`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/.github/workflows/container.yml) | Builds and publishes the image to GitHub Container Registry |
 
 How the image is built:
 
 1. **Build**, natively on the build machine: `npm ci` from `package-lock.json`, then `npm run build`. The output in `dist/` is the same for every platform.
-2. **Image**: `node:24-alpine` with `dist/`, `server/`, `package.json`, and `server.mjs`, and no npm packages, so nothing platform specific is installed and the arm64 image builds on an amd64 runner without emulation. The files belong to root and it runs as the `node` user, which can read them but not change them. It listens on every interface inside the container (a server listening only on `127.0.0.1` can't be published) and has a health check.
+2. **Image**: `node:24-alpine` with `dist/`, `server/`, `package.json`, and `Container/server.mjs`, in the same layout as the repository, and no npm packages, so nothing platform specific is installed and the arm64 image builds on an amd64 runner without emulation. The files belong to root and it runs as the `node` user, which can read them but not change them. It listens on every interface inside the container (a server listening only on `127.0.0.1` can't be published) and has a health check.
 
-The image doesn't use `vite preview`, which [Vite says isn't meant as a production server](https://vite.dev/guide/static-deploy). `npm run local` still uses it outside a container.
+The image doesn't use `vite preview`, which [Vite says isn't meant as a production server](https://vite.dev/guide/static-deploy). `npm run prod` runs the image's server without Docker; `npm run local` still uses `vite preview`.
 
 The workflow builds `linux/amd64` and `linux/arm64` whenever the app or container files change on `main`, for `v*` tags, and on demand. It publishes `latest` and `sha-<commit>` for `main`, and the version for tags, with build provenance and an SBOM. Pull requests build without publishing. Actions are pinned to commit SHAs. The package is public.
 

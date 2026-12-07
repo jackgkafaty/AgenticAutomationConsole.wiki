@@ -63,7 +63,13 @@ Or run the production build, which can be installed as an app:
 npm run local   # builds, then serves at http://127.0.0.1:4173
 ```
 
-To install it, open <http://127.0.0.1:4173>, then choose **Install app** in the header (Chrome or Edge) or **File → Add to Dock** (Safari). The installed app has shortcuts for Create, Edit, and Delete. It still needs `npm run local`, or the container, running to reach GitHub.
+Or serve the build with the same production server the container uses (Node.js 22.18 or later):
+
+```sh
+npm run prod    # builds, then serves at http://127.0.0.1:4173
+```
+
+To install it, open <http://127.0.0.1:4173>, then choose **Install app** in the header (Chrome or Edge) or **File → Add to Dock** (Safari). The installed app has shortcuts for Create, Edit, and Delete. It still needs `npm run local`, `npm run prod`, or the container running to reach GitHub.
 
 ## Connect
 
