@@ -6,7 +6,6 @@ flowchart LR
     ui["Pages and components<br/>src/pages, src/components"]
     state["Session, checks, job runner<br/>src/state"]
     client["API client<br/>throttle · pagination · retries<br/>src/api"]
-    sw["Service worker<br/>app shell only"]
     ui --> state --> client
   end
   subgraph companion["Local server (Vite plugin, loopback only)"]
@@ -81,7 +80,7 @@ stateDiagram-v2
 
 - Creates, deletes, and runs go **up to 6 at once**, paced by the client's point budget.
 - **Pause** and a review pause hold back the next task; tasks already in flight finish first.
-- **Stop** cancels waits and pending tasks, but never a write that's already in flight.
+- **Stop** cancels waits and pending tasks, but never a write that's already in flight. No create or bypass list write starts after Stop, and a write that already landed is still reported.
 - After you continue past a review pause, later rejections in the same run don't pause it again.
 - Every task records a result: succeeded, skipped, failed, or uncertain. The results ledger and CSV report come from these records.
 
@@ -89,7 +88,7 @@ Each write task protects itself:
 
 | Task | Before the write | If the outcome is uncertain |
 | --- | --- | --- |
-| Create ([`src/pages/create/plan.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/pages/create/plan.ts)) | Lists the repository's automations again and skips it if a matching name and type now exists | Lists the repository again. It counts as created if the automation is there, and otherwise retries once. |
+| Create ([`src/pages/create/plan.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/pages/create/plan.ts)) | Lists the repository's automations again and skips it if a matching name and type now exists | Lists the repository again, but claims nothing and never sends the create again: nothing ties an automation to the dropped request, and a second create could duplicate it. It's reported as **Unconfirmed**, pointing at the automation if exactly one with this name exists and you created it, and no bypass list changes. |
 | Delete ([`src/pages/delete/plan.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/pages/delete/plan.ts)) | Gets the automation by ID and skips it if its name or type changed. A `404` means it was already deleted. | Gets it by ID again. It counts as deleted on a `404`, and otherwise retries once. |
 | Run ([`src/pages/run/plan.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/pages/run/plan.ts)) | Sends one manual run with the optional context. A `409` (usage limit reached) stops the batch. | Reported as unconfirmed and never retried, since a retry could start a second run. |
 | Edit | Sends only the changed fields in one `PATCH` | Shows the error, and you can save again |
@@ -100,8 +99,8 @@ An outcome is uncertain when the connection drops or GitHub returns a `5xx` erro
 
 - **Token in memory only.** [`SessionProvider`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/state/SessionProvider.tsx) keeps the client, user, organization, and repository list in React state. The token is never written to storage, so a refresh signs you out. The only session data kept is each repository's branch protection answer with GitHub's ETag, in the tab's `sessionStorage` (repository IDs, ETags, and yes or no), so signing in again asks GitHub with conditional requests that don't count against the hourly limit. It's cleared when the tab closes.
 - **No framing.** Both local servers send `frame-ancestors 'none'` and `X-Frame-Options: DENY` with every response, including the API companion's, so no other site can load the console in a frame and lay misleading controls over it. The preview server sends the build's whole policy as a header too; the dev server can't, because hot reload needs inline scripts. A `<meta>` policy can't forbid framing, because browsers ignore `frame-ancestors` there. As a last line, the app refuses to start inside a frame.
-- **Bypass lists can't be rolled back.** GitHub replaces a ruleset's whole bypass list on every write, and has no conditional write. So the app notes the ruleset's newest version, reads the list, and writes it with Copilot cloud agent added or removed, back to back on turns taken together. Then it reads the history again: a version saved between the one it read and its own came from someone else at the same moment and was undone, so it writes again with their change kept, such as a team they removed. A write stopped by a rate limit starts over from a new read instead of being resent, and if the history can't be read first, nothing is written.
-- **Edits can't undo someone else's.** An update replaces each field it sends whole, triggers included. Right before saving, the app reads the automation again, back to back with the save, and stops if someone else changed any of those fields since the editor opened. It reads the revisions before and after saving and reports any same-moment save, with the fields this one replaced.
+- **Bypass lists can't be rolled back.** GitHub replaces a ruleset's whole bypass list on every write, and has no conditional write. So the app notes the ruleset's newest version, reads the list, and writes it with Copilot cloud agent added or removed, back to back on turns taken together, checking Stop right before writing. Then it reads the history twice, a second apart. Its own version must be by you, stamped within moments of the write, hold exactly the list it wrote, and stay the newest on both reads; the same account saving from somewhere else counts as someone else. A version saved between the one it read and its own came from someone else at the same moment, and the app's write undid it. The app never writes again to repair that, since a second write could undo a newer change in turn: the repository is marked **Unconfirmed**, naming what was undone. A write stopped by a rate limit starts over from a new read instead of being resent, and if the history can't be read first, nothing is written.
+- **Edits can't undo someone else's.** An update replaces each field it sends whole, triggers included. Right before saving, the app reads the automation again, back to back with the save, and stops if someone else changed any of those fields since the editor opened. After saving, it reads the revisions: its own is the one stamped with the exact time GitHub gave the save, by you, holding the values it sent, and the version it started from is the one stamped with the time it read. Any revision between them came from someone else, the same account elsewhere included, and is reported with the fields this save replaced. Saving the same value twice isn't reported.
 - **Navigation guard.** While a bulk run is active, the app blocks leaving the page.
 - **Content Security Policy.** Production builds inject a strict CSP right after `<meta charset>` ([`server/contentSecurityPolicy.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/contentSecurityPolicy.ts)):
   - `default-src 'self'`
@@ -116,9 +115,9 @@ An outcome is uncertain when the connection drops or GitHub returns a `5xx` erro
 ## Progressive web app
 
 - `public/manifest.webmanifest` defines the app name, icons, theme colors, and shortcuts for View automations and Create automation. Each shortcut opens `?action=view` or `?action=create`, and that page opens right after you connect. Older `?action=edit` and `?action=delete` shortcuts open the automations list.
-- The build generates `sw.js` ([`server/serviceWorker.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/serviceWorker.ts)), versioned by a hash of the bundle. It precaches the app shell, fonts, and icons, and loads pages network-first, so the app opens even when the server is down.
-- The service worker never intercepts non-`GET` requests, `/api/` paths, requests with an `Authorization` header, or cross-origin requests. GitHub data and tokens are never cached.
-- It's registered only in production builds, so it doesn't affect hot reload during development.
+- The app has no service worker. One registered on a reusable localhost port stays in the browser after the server stops, and keeps answering for whatever app runs on that port next. So the console registers none and serves no `sw.js`.
+- Earlier builds registered one. When the app loads where that worker's caches exist, it unregisters it (only a registration at the app's own scope with the script `./sw.js`) and deletes those caches. A console window still open keeps the old worker until it closes, but it handles no new page loads.
+- Chrome and Edge don't require a service worker to install an app, so **Install app** still works.
 
 ## Container
 
@@ -128,7 +127,7 @@ The [container image](https://github.com/jackgkafaty/AgenticAutomation_CLI/tree/
 
 | Path | Contents |
 | --- | --- |
-| `server/` | Vite plugins: the local server, the CSP injector and anti-framing headers, and the service worker generator, with tests |
+| `server/` | Vite plugins: the local server, and the CSP injector and anti-framing headers, with tests |
 | `src/api/` | HTTP client, typed GitHub endpoint functions, error classes, retry policy, `Link` header parsing, and API types |
 | `src/state/` | Session context, quick and full checks, the job runner, theme, and PWA install handling |
 | `src/lib/` | Pure logic: drafts and payloads, triggers, tools, models, eligibility, the automation inventory, listbox helpers, and formatting |

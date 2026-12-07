@@ -122,7 +122,8 @@ Automations also need Copilot cloud agent and automations enabled for the reposi
 - **Preview first.** Nothing is written until the per-repository plan or change table is on screen.
 - **No duplicates.** Before each create, the app lists that repository's automations again and skips it if a match appeared since the review.
 - **Delete by ID only.** Each automation is fetched by ID right before it's deleted. If it was renamed or its type changed after you selected it, it's skipped.
-- **No double writes.** If a connection drops mid-write, the app reads the current state before retrying, so a write that may have gone through isn't repeated.
+- **No double writes.** If a connection drops mid-write, the app reads the current state first. A delete is retried only when it clearly didn't go through. A create is never sent again; it's reported as unconfirmed, so nothing is created twice.
+- **Bypass lists aren't written over twice.** If someone else changes a ruleset's bypass list at the same moment as the app, the app reports what its write undid instead of writing again.
 - **Runs aren't retried.** A run whose connection dropped is reported as unconfirmed instead of started again, since a retry could start a second run. A usage-limit response (`409`) stops the batch.
 - **Typed confirmation.** Deletions need the organization name typed in first.
 - **Pauses for review.** If GitHub rejects the configuration (`422`) or reports missing permissions, the run pauses so you can stop or continue. A rejected token (`401`) stops the run.

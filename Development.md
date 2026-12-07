@@ -4,7 +4,7 @@
 | --- | --- |
 | UI | React 19, TypeScript 6 (strict, `erasableSyntaxOnly`) |
 | Styling | Sass modules on shared theme tokens (`src/styles/_tokens.scss`), with light and dark themes |
-| Build and dev server | Vite 8, plus three local plugins: the local server, the CSP injector, and the service worker generator |
+| Build and dev server | Vite 8, plus two local plugins: the local server and the CSP injector |
 | Tests | Vitest 5 |
 | Linting | ESLint 10 with `typescript-eslint` and `eslint-plugin-react-hooks` 7 (React Compiler rules) |
 | Icons and type | Primer Octicons, and Primer's system and monospace font stacks |
@@ -31,10 +31,15 @@ Node.js 22.12 or later is required. If npm 12 refuses tarballs from your registr
 | Suite | Covers |
 | --- | --- |
 | `server/githubProxy.test.ts` | The route and method allowlist, rejecting path traversal and unexpected queries, the request guards, and never calling GitHub without a token or with a non-JSON body |
-| `server/serviceWorker.test.ts` | Precaching the app shell, never intercepting API calls, writes, or requests with a token, and opening offline |
+| `src/api/retry.test.ts` | Bulk jobs keep waiting out rate limits, and the backoff when GitHub gives no hint |
+| `src/lib/automationSave.test.ts` | Finding an edit's own revision by its exact time, and what a save at the same moment replaced |
+| `src/lib/copilotBypass.test.ts` | Naming what someone else changed in a bypass list at the same moment as the app's write |
+| `src/lib/draft.test.ts` | Blocking models the organization's policy disables, and spelling out trigger permission changes |
+| `src/lib/models.test.ts` | Applying the organization's model policy to the model picker |
 | `src/lib/parsing.test.ts` | Reading the organization from a name or github.com address, and Markdown editor formatting |
+| `src/state/protectionQueue.test.ts` | The branch protection check queue: priorities, claims, rechecks, and holding background checks |
 
-Tests never use made-up GitHub data. Check flows that talk to GitHub in the running app, signed in to your organization.
+Tests never use made-up GitHub data or a stand-in GitHub: logic is tested through pure functions with minimal inputs. Check flows that talk to GitHub in the running app, signed in to your organization.
 
 Run everything before a commit:
 
@@ -51,7 +56,7 @@ npm run typecheck && npm run lint && npm test && npm run build
 - **Effects get a block body.** A custom ESLint rule rejects expression-bodied `useEffect`, `useLayoutEffect`, and `useInsertionEffect` callbacks, because React calls whatever an effect returns as its cleanup. Also avoid calling `setState` synchronously inside an effect body, which the React Compiler rules flag.
 - **Erasable TypeScript only.** `erasableSyntaxOnly` rules out `enum` and constructor parameter properties.
 - **Pure logic lives in `src/lib/` or a flow's `plan.ts`**, with tests next to it. Components stay thin.
-- **Write paths are idempotent.** Every bulk write re-checks state right before it writes, and settles an uncertain outcome with a fresh read before retrying. Keep both properties for any new write.
+- **Write paths never write twice.** Every bulk write re-checks state right before it writes, and settles an uncertain outcome with a fresh read: a delete may retry once, but a create or a run is never sent again, and nothing is claimed that can't be tied to its request. Keep these properties for any new write.
 
 ## Adding a GitHub endpoint
 
@@ -66,7 +71,6 @@ npm run typecheck && npm run lint && npm test && npm run build
 
 - `index.html`, with a strict Content Security Policy injected after `<meta charset>`. The hash of the inline theme script is computed during the build.
 - Hashed JavaScript and CSS files.
-- `sw.js`, the service worker, whose precache list and version come from the build output.
 - `manifest.webmanifest` and the icons from `public/`.
 
 ## Container image
