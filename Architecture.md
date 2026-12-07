@@ -106,7 +106,7 @@ An outcome is uncertain when the connection drops or GitHub returns a `5xx` erro
   - `default-src 'self'`
   - `script-src` limited to `'self'` and a SHA-256 hash of the inline theme script
   - `connect-src 'self'` and `font-src 'self'`
-  - `img-src` adds only GitHub avatars and `https://github.com`, for the model provider logos GitHub's own picker uses
+  - `img-src` adds only GitHub avatars, `https://github.com` for the model provider logos GitHub's own picker uses, and `https://github.githubassets.com` for the Copilot animation on the overview, the same one GitHub shows on github.com/copilot
   - `object-src 'none'` and `form-action 'none'`
   - no `unsafe-eval`: nothing in the app uses `eval` or `new Function`
 - **No referrer.** `referrer` is set to `no-referrer`.
