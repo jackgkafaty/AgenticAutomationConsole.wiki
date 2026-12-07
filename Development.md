@@ -35,7 +35,7 @@ Node.js 22.12 or later is required. If npm 12 refuses tarballs from your registr
 | `src/lib/automationSave.test.ts` | Finding an edit's own revision by its exact time, and what a save at the same moment replaced |
 | `src/lib/copilotBypass.test.ts` | Naming what someone else changed in a bypass list at the same moment as the app's write |
 | `src/lib/draft.test.ts` | Blocking models the organization's policy disables, and spelling out trigger permission changes |
-| `src/lib/models.test.ts` | Building the model picker from an organization or enterprise model policy, using only the names it gives |
+| `src/lib/models.test.ts` | Building the model picker from the organization's model policy, using only the names it gives |
 | `src/lib/parsing.test.ts` | Reading the organization from a name or github.com address, and Markdown editor formatting |
 | `src/state/protectionQueue.test.ts` | The branch protection check queue: priorities, claims, rechecks, and holding background checks |
 
