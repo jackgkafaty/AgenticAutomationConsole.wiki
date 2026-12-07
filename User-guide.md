@@ -19,6 +19,10 @@
 
 Grant the `repo` scope.
 
+### For Improve prompt with GitHub Copilot
+
+Improving a prompt asks GitHub Copilot with your token and consumes AI credits from your Copilot plan, so the token needs Copilot access. Copilot accepts an OAuth token, such as the one `gh auth token` prints, or a fine-grained token owned by **your account** (not the organization) with the **Copilot Requests** account permission. It doesn't accept classic personal access tokens. A fine-grained token can have only one owner, and the console's token is usually owned by the organization, so the simplest way to use both is to sign in with the token `gh auth token` prints. [Authenticating GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/authenticate-copilot-cli)
+
 ### Optional: the organization's model policy
 
 With your organization's Copilot model policy, read once when the organization loads, the model picker offers only the models it enables, named exactly as the policy names them, and grays out the ones it disables. Only organization owners can read that policy: a fine-grained token needs the **Administration** organization permission (read and write), and a classic token needs the `admin:org` or `repo` scope. When GitHub doesn't return it, the picker lists every model Copilot cloud agent supports, and a notice quotes GitHub's answer. [API reference](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/API-reference#token-permissions-per-endpoint) lists the permission for every endpoint.
@@ -84,7 +88,7 @@ The token stays in the page's memory only. Refreshing the page or choosing **Sig
 2. **Configure.** Fill in the form:
    - **Name and type.** Give the automation a name and choose its type. **Shared** is visible to everyone with access to the repository and runs as Copilot. **Personal** is yours alone and runs as you.
    - **Triggers.** Use **Choose a trigger**, then point at a kind of event (Issues, Pull requests, Security, Automations) and pick one from its submenu, or pick **Schedule**. Set what its tools can change and whether Copilot activity counts, and open **More options** for filters.
-   - **Prompt.** Describe what the agent should do. Pick the model and reasoning effort along the bottom of the prompt box, or leave the model on **Copilot Fusion** to let GitHub choose. Hover over a model to see what it costs per 1M tokens and its max context.
+   - **Prompt.** Describe what the agent should do. Pick the model and reasoning effort along the bottom of the prompt box, or leave the model on **Copilot Fusion** to let GitHub choose. Hover over a model to see what it costs per 1M tokens and its max context. To tighten the prompt, select the Copilot head at the right of the prompt box, then **Improve prompt**: Copilot rewrites it for the cloud agent, you review its version, and **Replace prompt** puts it in the box, where you can still edit it. Each improvement consumes AI credits.
    - **Permissions.** Choose tools, who can start event-triggered runs, and whether continuous history is on.
 
    Choose **Choose repositories**. Any problems are highlighted, and the page scrolls to the first one.
@@ -183,5 +187,7 @@ The **Repositories** export (`repositories-<organization>-<date>.csv`) has these
 | *Branch protection: N of M · paused until 9:48 PM (hourly limit)* | Fewer than 250 of the token’s GitHub requests for the hour are left, so the background check keeps them for what you do. A personal access token gets 5,000 an hour, shared with everything signed in as you, such as GitHub CLI, so other tools can bring the pause sooner. Hover over it for the numbers. | Nothing. It goes on by itself when the hour resets, and repositories you open or select are still checked. |
 | *paused until … (hourly limit used up)* or *(GitHub asked to slow down)* after the branch protection count | GitHub refused requests: the hour’s requests are used up, or too many arrived at once, for example from another console tab signed in as you | Nothing. Checks go on by themselves at the time shown. Close other console tabs if it keeps happening. |
 | A Chrome DevTools issue: *Content Security Policy of your site blocks the use of eval* | Something injected into the page, usually a browser extension, tried to run `eval`. The app never uses it, and its policy blocks it. | Nothing. Check the issue's source location: it points to the extension. |
+| *Copilot doesn’t accept classic personal access tokens.* | Improve prompt needs a token Copilot accepts | Sign in with the token `gh auth token` prints, or a fine-grained token owned by your account with the **Copilot Requests** permission. |
+| *Copilot couldn’t sign in with this token.* or *This token can’t use Copilot.* | GitHub refused the token for Copilot: it's invalid, owned by an organization, missing **Copilot Requests**, or its account has no Copilot access | Same as above. The message includes GitHub's reason. |
 | You're signed out after a refresh | Tokens are never saved | Connect again. |
 | `npm install` fails with `EALLOWREMOTE` | npm 12 refuses tarballs from your registry's storage host | Run `npm install --allow-remote=all` for that install. |

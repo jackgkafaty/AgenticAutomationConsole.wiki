@@ -9,6 +9,7 @@
 | Linting | ESLint 10 with `typescript-eslint` and `eslint-plugin-react-hooks` 7 (React Compiler rules) |
 | Icons and type | Primer Octicons, and Primer's system and monospace font stacks |
 | Markdown preview | `react-markdown` with `remark-gfm` |
+| Copilot | [`@microsoft/copilot-sdk`](https://github.com/microsoft/copilot-sdk), pinned exactly, for prompt improvement. It's the server's only run-time npm package; the browser libraries are `devDependencies`, because the build bundles them |
 
 ## Scripts
 
@@ -24,7 +25,9 @@
 | `npm test` | Runs every Vitest suite once |
 | `npm run icons` | Regenerates the PWA icons from the brand mark, using only Node built-ins |
 
-Node.js 22.12 or later is required. If npm 12 refuses tarballs from your registry's storage host with `EALLOWREMOTE`, run `npm install --allow-remote=all` for that install.
+Node.js 22.12 or later is required. If npm 12 refuses tarballs from your registry's storage host with `EALLOWREMOTE`, run `npm install --allow-remote=all` for that install. `npm install` brings the Copilot SDK's runtime for your platform, about 200 MB.
+
+Keep every `resolved` URL in `package-lock.json` on `https://registry.npmjs.org/`, which the container build uses. Installing through a company mirror can write the mirror's URLs for new packages; change those back before committing, since the integrity hashes are the same.
 
 ## Tests
 
@@ -79,23 +82,24 @@ Everything container related is in [`Container/`](https://github.com/jackgkafaty
 
 | File | Purpose |
 | --- | --- |
-| [`Container/Dockerfile`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/Container/Dockerfile) | Builds the image in three stages |
+| [`Container/Dockerfile`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/Container/Dockerfile) | Builds the image in three stages: the app, the server's npm package, and the image |
 | [`Container/Dockerfile.dockerignore`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/Container/Dockerfile.dockerignore) | Keeps `node_modules`, `dist`, and Git data out of the build context |
-| [`Container/server.mjs`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/Container/server.mjs) | The production server on port 4173, also run by `npm run prod`. It listens on `127.0.0.1` unless given `--host` (the image passes `--host 0.0.0.0`) and takes `--port`. It serves `dist/`, loads the app's `server/githubProxy.ts` and `server/contentSecurityPolicy.ts` as TypeScript so the proxy and security headers match `vite preview` exactly, caches hashed assets for a year, refuses host names other than `localhost` and IP addresses, and stops on Ctrl+C or `docker stop` |
+| [`Container/server.mjs`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/Container/server.mjs) | The production server on port 4173, also run by `npm run prod`. It listens on `127.0.0.1` unless given `--host` (the image passes `--host 0.0.0.0`) and takes `--port`. It serves `dist/`, loads the app's `server/githubProxy.ts`, `server/copilotPrompt.ts`, and `server/contentSecurityPolicy.ts` as TypeScript so the proxy, prompt improvement, and security headers match `vite preview` exactly, caches hashed assets for a year, refuses host names other than `localhost` and IP addresses, and stops on Ctrl+C or `docker stop` |
 | [`.github/workflows/container.yml`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/.github/workflows/container.yml) | Builds and publishes the image to GitHub Container Registry |
 
 How the image is built:
 
 1. **Build**, natively on the build machine: `npm ci` from `package-lock.json`, then `npm run build`. The output in `dist/` is the same for every platform.
-2. **Image**: `node:24-alpine` with `dist/`, `server/`, `package.json`, and `Container/server.mjs`, in the same layout as the repository, and no npm packages, so nothing platform specific is installed and the arm64 image builds on an amd64 runner without emulation. The files belong to root and it runs as the `node` user, which can read them but not change them. It listens on every interface inside the container (a server listening only on `127.0.0.1` can't be published) and has a health check.
+2. **Server dependencies**, natively on the build machine too: `npm ci --omit=dev` installs the Copilot SDK with `--os=linux --libc=musl` and the target's CPU, so npm picks the Copilot runtime for the image's platform and the arm64 image still builds on an amd64 runner without emulation.
+3. **Image**: `node:24-alpine` with `dist/`, `server/`, the Copilot SDK, `package.json`, and `Container/server.mjs`, in the same layout as the repository. The files belong to root and it runs as the `node` user, which can read them but not change them. It listens on every interface inside the container (a server listening only on `127.0.0.1` can't be published) and has a health check.
 
 The image doesn't use `vite preview`, which [Vite says isn't meant as a production server](https://vite.dev/guide/static-deploy). `npm run prod` runs the image's server without Docker; `npm run local` still uses `vite preview`.
 
 The workflow builds `linux/amd64` and `linux/arm64` whenever the app or container files change on `main`, for `v*` tags, and on demand. It publishes `latest` and `sha-<commit>` for `main`, and the version for tags, with build provenance and an SBOM. Pull requests build without publishing. Actions are pinned to commit SHAs. The package is public.
 
-If the image ever needs more of the repository at run time than `dist/`, `server/`, and `package.json`, add it to the Dockerfile's last stage and to the workflow's `paths`. `server.mjs` imports the app's server modules directly, so keep their syntax erasable (the repository's TypeScript settings already require that) and free of run-time imports from npm packages.
+If the image ever needs more of the repository at run time than `dist/`, `server/`, and `package.json`, add it to the Dockerfile's last stage and to the workflow's `paths`. `server.mjs` imports the app's server modules directly, so keep their syntax erasable (the repository's TypeScript settings already require that). Their only npm package at run time is the Copilot SDK, imported when a prompt is improved; any other would need adding to the server dependencies stage.
 
-To build locally, run `docker build -f Container/Dockerfile -t agentic-automation-console .` from the repository root. It needs `registry.npmjs.org`, or a company npm mirror passed as a build secret (`--secret id=npmrc,src=<npmrc file>`) that carries every locked version. On 2026-12-06 the Microsoft npm feed didn't carry `minimatch` 11.0.10, so that route failed and the published image was the way to run it.
+To build locally, run `docker build -f Container/Dockerfile -t agentic-automation-console .` from the repository root. It needs `registry.npmjs.org`, or a company npm mirror passed as a build secret (`--secret id=npmrc,src=<npmrc file>`) that carries every locked version. On 2026-12-06 the Microsoft npm feed didn't carry `minimatch` 11.0.10, so that route failed and the published image was the way to run it. To test the image's last two stages through such a mirror anyway, build the app with `npm run build`, copy `dist/` to `<folder>/app/dist`, and add `--build-context build=<folder>` so it stands in for the build stage.
 
 ## Editing this wiki
 

@@ -1,4 +1,4 @@
-The app talks only to the [GitHub REST API](https://docs.github.com/en/enterprise-cloud@latest/rest?apiVersion=2026-03-10), and it pins [API version](https://docs.github.com/en/enterprise-cloud@latest/rest/about-the-rest-api/api-versions?apiVersion=2026-03-10) `2026-03-10` on every request. Requests go from the browser to the app's local server, which forwards an allowlist of routes to `https://api.github.com`. [Architecture](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Architecture) explains why.
+The app talks to the [GitHub REST API](https://docs.github.com/en/enterprise-cloud@latest/rest?apiVersion=2026-03-10), and it pins [API version](https://docs.github.com/en/enterprise-cloud@latest/rest/about-the-rest-api/api-versions?apiVersion=2026-03-10) `2026-03-10` on every request. Requests go from the browser to the app's local server, which forwards an allowlist of routes to `https://api.github.com`. [Architecture](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Architecture) explains why. The one exception is prompt improvement, which asks GitHub Copilot through the Copilot SDK; see [Copilot, for improving prompts](#copilot-for-improving-prompts).
 
 > [!NOTE]
 > The agent automation endpoints are in public preview and subject to change.
@@ -31,6 +31,19 @@ The app talks only to the [GitHub REST API](https://docs.github.com/en/enterpris
 | 22 | `GET` | `/agents/repos/{owner}/{repo}/automations/{automation_id}/revisions?per_page=100` | Reads the automation's newest revisions after saving an edit, up to three times a second apart. The save's own revision and the version it started from are found by the exact times GitHub stamped them, and any change someone else saved in between is reported with the fields the save replaced. | Edit (save) | [List revisions for an automation](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#list-revisions-for-an-automation) |
 
 All of these routes, and nothing else, are on the local server's allowlist in [`server/githubProxy.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/githubProxy.ts). The typed functions that call them live in [`src/api/github.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/api/github.ts).
+
+## Copilot, for improving prompts
+
+One feature asks GitHub Copilot instead of calling the REST API: **Improve prompt with GitHub Copilot** in the Create and Edit forms. The browser posts the prompt to the local server at `POST /api/copilot/improve-prompt`, with the same token and checks as every other request ([`server/copilotPrompt.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/copilotPrompt.ts)). The local server asks Copilot through the [Copilot SDK](https://github.com/microsoft/copilot-sdk) (`@microsoft/copilot-sdk`), which runs the Copilot runtime, the engine behind Copilot CLI, on your computer or in the container. [Architecture](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Architecture#prompt-improvement-with-copilot) describes how each improvement is isolated.
+
+| | |
+| --- | --- |
+| Request | `{ "prompt": "…", "name": "…" }`: the prompt, up to 10,000 characters, and the automation's name for context |
+| Response | `{ "prompt": "…", "model": "…", "aiCredits": 0.64 }`: the improved prompt, the model Copilot used, and the AI credits GitHub reported, when it reported them in full |
+| Tokens | An OAuth token, such as the one `gh auth token` prints, a GitHub App user token, or a fine-grained token owned by your account with the **Copilot Requests** permission. Copilot doesn't accept classic personal access tokens, and fine-grained tokens owned by an organization can't have that permission. [Authenticating GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/authenticate-copilot-cli) |
+| AI credits | Each improvement is a Copilot request and consumes AI credits from the token owner's Copilot plan, as Copilot CLI does. One AI credit is US$0.01. The dialog shows what each improvement used. [Usage-based billing](https://docs.github.com/copilot/concepts/billing-and-usage/organizations-and-enterprises/billing) |
+| Model | The account's default Copilot model |
+| Limits | One improvement at a time, two minutes each |
 
 ## Token permissions per endpoint
 

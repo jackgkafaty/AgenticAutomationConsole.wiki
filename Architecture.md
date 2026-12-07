@@ -32,6 +32,20 @@ The local server is deliberately narrow:
 | Pinned version | Every request carries `X-GitHub-Api-Version: 2026-03-10`, `Accept: application/vnd.github+json`, and the app's user agent. |
 | Response headers | Only headers the app needs are passed back: pagination (`Link`), rate limits, `Retry-After`, request ID, SSO, OAuth scopes, and accepted permissions. |
 
+## Prompt improvement with Copilot
+
+The local server also serves `POST /api/copilot/improve-prompt` ([`server/copilotPrompt.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/copilotPrompt.ts)), with the same loopback, same-origin, app header, and token checks as the GitHub routes. It asks Copilot to rewrite a prompt through the [Copilot SDK](https://github.com/microsoft/copilot-sdk), which runs the Copilot runtime on this computer, or in the container. Copilot gets nothing but the prompt, and can only answer with text:
+
+| Guard | Behavior |
+| --- | --- |
+| Own runtime | Each improvement starts its own Copilot runtime process, in the SDK's `empty` mode, which turns off the runtime's optional features. The process is stopped as soon as the answer arrives. |
+| Only this token | The runtime signs in with the token from the request and nothing else: stored Copilot CLI and GitHub CLI sign-ins, and tokens in the environment, aren't used. Classic personal access tokens are refused before Copilot is asked, since Copilot doesn't accept them. |
+| Clean environment | The runtime gets an empty environment apart from `PATH`, a temporary `HOME`, and proxy and certificate settings when they're set. |
+| Throwaway home | Its Copilot home and working folder is a new temporary folder, deleted afterwards. Nothing in `~/.copilot` applies (settings, MCP servers, skills, plugins, or instructions), and the prompt isn't kept. |
+| No tools | Copilot gets no tools, and every permission request is refused. Its instructions are replaced with the app's own, and the prompt is passed as text to rewrite, never as instructions. |
+| Limits | Prompts of up to 10,000 characters, one improvement at a time, two minutes each. Closing the dialog or the page stops it. |
+| Logs | Only the outcome is logged, never the prompt, the reply, or the token. |
+
 ## Request pipeline in the browser
 
 [`src/api/client.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/api/client.ts) sends every request. [`src/api/github.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/api/github.ts) wraps each endpoint in a typed function.
@@ -121,14 +135,14 @@ An outcome is uncertain when the connection drops or GitHub returns a `5xx` erro
 
 ## Container
 
-The [container image](https://github.com/jackgkafaty/AgenticAutomation_CLI/tree/main/Container) serves the same production build with a small production server, `Container/server.mjs`, instead of `vite preview`. It loads the app's own local server (`server/githubProxy.ts`) and security policy (`server/contentSecurityPolicy.ts`), so everything above applies unchanged. Inside the container the server listens on every interface, because a container can't publish a server that listens only on `127.0.0.1`. Publishing it with `-p 127.0.0.1:4173:4173` keeps it reachable only from the computer running it, and the local server still refuses requests not addressed to `localhost` or `127.0.0.1`, as does Vite's host check. The token stays in the browser tab; the container keeps nothing.
+The [container image](https://github.com/jackgkafaty/AgenticAutomation_CLI/tree/main/Container) serves the same production build with a small production server, `Container/server.mjs`, instead of `vite preview`. It loads the app's own local server (`server/githubProxy.ts` and `server/copilotPrompt.ts`) and security policy (`server/contentSecurityPolicy.ts`), so everything above applies unchanged. The image includes the Copilot SDK with the Copilot runtime for its platform, which runs as the same unprivileged `node` user and works in a temporary folder under `/tmp` that it deletes. Inside the container the server listens on every interface, because a container can't publish a server that listens only on `127.0.0.1`. Publishing it with `-p 127.0.0.1:4173:4173` keeps it reachable only from the computer running it, and the local server still refuses requests not addressed to `localhost` or `127.0.0.1`, as does Vite's host check. The token stays in the browser tab; the container keeps nothing.
 
 ## Source layout
 
 | Path | Contents |
 | --- | --- |
-| `server/` | Vite plugins: the local server, and the CSP injector and anti-framing headers, with tests |
-| `src/api/` | HTTP client, typed GitHub endpoint functions, error classes, retry policy, `Link` header parsing, and API types |
+| `server/` | Vite plugins: the local server's GitHub proxy and Copilot prompt improvement, and the CSP injector and anti-framing headers, with tests |
+| `src/api/` | HTTP client, typed GitHub endpoint functions, the Copilot prompt improvement call, error classes, retry policy, `Link` header parsing, and API types |
 | `src/state/` | Session context, quick and full checks, the job runner, theme, and PWA install handling |
 | `src/lib/` | Pure logic: drafts and payloads, triggers, tools, models, eligibility, the automation inventory, listbox helpers, and formatting |
 | `src/pages/` | Connect, the signed-in shell (header, tabs, sidebar), Overview, the automations hub, Repositories, and the Create, Edit, Run, and Delete flows, with each flow's planning logic |
