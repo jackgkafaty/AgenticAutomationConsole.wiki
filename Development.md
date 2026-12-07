@@ -8,7 +8,8 @@
 | Tests | Vitest 5 |
 | Linting | ESLint 10 with `typescript-eslint` and `eslint-plugin-react-hooks` 7 (React Compiler rules) |
 | Icons and type | Primer Octicons, and Primer's system and monospace font stacks |
-| Markdown preview | `react-markdown` with `remark-gfm` |
+| Markdown preview | `react-markdown` with `remark-gfm`, styled as GitHub renders Markdown |
+| Prompt editor | [CodeMirror 6](https://codemirror.net) (`@codemirror/*` and `@lezer/markdown`) with GitHub-flavored Markdown, in its own chunk that loads with the Create and Edit forms |
 | Copilot | [`@microsoft/copilot-sdk`](https://github.com/microsoft/copilot-sdk), pinned exactly, for prompt improvement. It's the server's only run-time npm package; the browser libraries are `devDependencies`, because the build bundles them |
 
 ## Scripts
@@ -73,7 +74,7 @@ npm run typecheck && npm run lint && npm test && npm run build
 `npm run build` writes a static site to `dist/` with relative asset paths:
 
 - `index.html`, with a strict Content Security Policy injected after `<meta charset>`. The hash of the inline theme script is computed during the build.
-- Hashed JavaScript and CSS files.
+- Hashed JavaScript and CSS files. The prompt editor is a separate chunk (`PromptEditor-*.js`), so the app's first load doesn't carry it.
 - `manifest.webmanifest` and the icons from `public/`.
 
 ## Container image

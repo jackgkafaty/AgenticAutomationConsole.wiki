@@ -120,6 +120,7 @@ An outcome is uncertain when the connection drops or GitHub returns a `5xx` erro
 - **Content Security Policy.** Production builds inject a strict CSP right after `<meta charset>` ([`server/contentSecurityPolicy.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/contentSecurityPolicy.ts)):
   - `default-src 'self'`
   - `script-src` limited to `'self'` and a SHA-256 hash of the inline theme script
+  - `style-src 'self'`: only the app's own style sheets. The prompt editor, [CodeMirror](https://codemirror.net), normally adds its styles in a `<style>` element, which this refuses, so [`src/lib/editorStyles.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/lib/editorStyles.ts) puts them in a constructed style sheet adopted by the page instead. No `'unsafe-inline'` is needed.
   - `connect-src 'self'` and `font-src 'self'`
   - `img-src` adds only GitHub avatars, `https://github.com` for the model provider logos GitHub's own picker uses, and `https://github.githubassets.com` for the Copilot animation on the overview, the same one GitHub shows on github.com/copilot
   - `object-src 'none'` and `form-action 'none'`
