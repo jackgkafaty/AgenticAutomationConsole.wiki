@@ -159,6 +159,8 @@ The **Repositories** export (`repositories-<organization>-<date>.csv`) has these
 | --- | --- | --- |
 | *GitHub rejected the token. It may be invalid, expired, or revoked.* | `401`: the token doesn't work | Create a new token, then connect again. |
 | *Authorize this token for SAML single sign-on in this organization, then try again.* | The organization enforces SAML SSO | Authorize the token for the organization in your token settings. |
+| *This token’s 5,000 requests for the hour are used up, so GitHub refuses it until …* | `403` with no requests left. A personal access token gets 5,000 an hour, and everything signed in as you, such as GitHub CLI, draws on the same limit, so the token can be used up before you sign in with it. Its scopes are fine. | Sign in after the time shown. |
+| *GitHub asked for fewer requests at once. Wait …, then try again.* | GitHub’s secondary rate limit, for example while another console tab signed in as you is busy | Wait the time shown, then try again. |
 | *The token is missing permissions: …* | `403` with the permissions the endpoint accepts | Add the listed permission, usually **Agent tasks: Read and write**. |
 | *Not found. This token can’t access the repository, or automations aren’t available in it.* | `404` on an automation endpoint | Give the token access to the repository, and check that automations are enabled there. |
 | *GitHub rejected the request: …* | `422`: GitHub refused the configuration | Read GitHub's message. It usually names the field, such as a trigger filter, model, or tool. |
