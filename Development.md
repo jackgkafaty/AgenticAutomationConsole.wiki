@@ -76,18 +76,19 @@ Everything container related is in [`Container/`](https://github.com/jackgkafaty
 | --- | --- |
 | [`Container/Dockerfile`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/Container/Dockerfile) | Builds the image in three stages |
 | [`Container/Dockerfile.dockerignore`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/Container/Dockerfile.dockerignore) | Keeps `node_modules`, `dist`, and Git data out of the build context |
-| [`Container/start.mjs`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/Container/start.mjs) | Starts the app's `vite preview` on port 4173 and passes Ctrl+C and `docker stop` on to it, since Node as PID 1 would ignore Ctrl+C |
+| [`Container/server.mjs`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/Container/server.mjs) | The production server on port 4173. It serves `dist/`, loads the app's `server/githubProxy.ts` and `server/contentSecurityPolicy.ts` as TypeScript so the proxy and security headers match `vite preview` exactly, caches hashed assets for a year, refuses host names other than `localhost` and IP addresses, and stops on Ctrl+C or `docker stop` |
 | [`.github/workflows/container.yml`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/.github/workflows/container.yml) | Builds and publishes the image to GitHub Container Registry |
 
 How the image is built:
 
 1. **Build**, natively on the build machine: `npm ci` from `package-lock.json`, then `npm run build`. The output in `dist/` is the same for every platform.
-2. **Packages**, also on the build machine: `npm ci --os=linux --cpu=<x64|arm64> --libc=musl` installs the exact locked packages with the native binaries (Rolldown, LightningCSS) for the image's platform, so the arm64 image builds on an amd64 runner without emulation.
-3. **Image**: `node:24-alpine` with those packages, `dist/`, `server/`, `vite.config.ts`, `package.json`, and `start.mjs`. It runs as the `node` user, listens on every interface inside the container (the app's config listens on `127.0.0.1`, which can't be published), and has a health check.
+2. **Image**: `node:24-alpine` with `dist/`, `server/`, `package.json`, and `server.mjs`, and no npm packages, so nothing platform specific is installed and the arm64 image builds on an amd64 runner without emulation. The files belong to root and it runs as the `node` user, which can read them but not change them. It listens on every interface inside the container (a server listening only on `127.0.0.1` can't be published) and has a health check.
+
+The image doesn't use `vite preview`, which [Vite says isn't meant as a production server](https://vite.dev/guide/static-deploy). `npm run local` still uses it outside a container.
 
 The workflow builds `linux/amd64` and `linux/arm64` whenever the app or container files change on `main`, for `v*` tags, and on demand. It publishes `latest` and `sha-<commit>` for `main`, and the version for tags, with build provenance and an SBOM. Pull requests build without publishing. Actions are pinned to commit SHAs. The package is public.
 
-If the image ever needs more of the repository at run time than `dist/`, `server/`, `vite.config.ts`, and `package.json`, add it to the Dockerfile's last stage and to the workflow's `paths`.
+If the image ever needs more of the repository at run time than `dist/`, `server/`, and `package.json`, add it to the Dockerfile's last stage and to the workflow's `paths`. `server.mjs` imports the app's server modules directly, so keep their syntax erasable (the repository's TypeScript settings already require that) and free of run-time imports from npm packages.
 
 To build locally, run `docker build -f Container/Dockerfile -t agentic-automation-console .` from the repository root. It needs `registry.npmjs.org`, or a company npm mirror passed as a build secret (`--secret id=npmrc,src=<npmrc file>`) that carries every locked version. On 2026-12-06 the Microsoft npm feed didn't carry `minimatch` 11.0.10, so that route failed and the published image was the way to run it.
 

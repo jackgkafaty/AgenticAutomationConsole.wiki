@@ -122,7 +122,7 @@ An outcome is uncertain when the connection drops or GitHub returns a `5xx` erro
 
 ## Container
 
-The [container image](https://github.com/jackgkafaty/AgenticAutomation_CLI/tree/main/Container) runs the same production build and the same `vite preview` server, with the local server and security headers, so everything above applies unchanged. Inside the container the server listens on every interface, because a container can't publish a server that listens only on `127.0.0.1`. Publishing it with `-p 127.0.0.1:4173:4173` keeps it reachable only from the computer running it, and the local server still refuses requests not addressed to `localhost` or `127.0.0.1`, as does Vite's host check. The token stays in the browser tab; the container keeps nothing.
+The [container image](https://github.com/jackgkafaty/AgenticAutomation_CLI/tree/main/Container) serves the same production build with a small production server, `Container/server.mjs`, instead of `vite preview`. It loads the app's own local server (`server/githubProxy.ts`) and security policy (`server/contentSecurityPolicy.ts`), so everything above applies unchanged. Inside the container the server listens on every interface, because a container can't publish a server that listens only on `127.0.0.1`. Publishing it with `-p 127.0.0.1:4173:4173` keeps it reachable only from the computer running it, and the local server still refuses requests not addressed to `localhost` or `127.0.0.1`, as does Vite's host check. The token stays in the browser tab; the container keeps nothing.
 
 ## Source layout
 
@@ -137,4 +137,4 @@ The [container image](https://github.com/jackgkafaty/AgenticAutomation_CLI/tree/
 | `src/styles/` | Theme tokens with GitHub Primer's light and dark values, Sass mixins, and global styles |
 | `public/` | Favicon, PWA manifest, and icons |
 | `scripts/` | Icon generator (Node built-ins only) |
-| `Container/` | The container image: Dockerfile, its ignore file, and the start script. Its workflow is `.github/workflows/container.yml` |
+| `Container/` | The container image: Dockerfile, its ignore file, and the production server, `server.mjs`. Its workflow is `.github/workflows/container.yml` |
