@@ -25,7 +25,7 @@ The local server is deliberately narrow:
 | --- | --- |
 | Loopback only | The `Host` header must be `127.0.0.1`, `localhost`, or `[::1]`. |
 | Same origin | `Origin`, when present, must match the page's own origin, and `Sec-Fetch-Site` must be `same-origin` when present. Every request must also carry the app's `X-Automation-Console` header. |
-| Route allowlist | Only the 13 routes in the [API reference](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/API-reference) are forwarded, each with its allowed methods and query parameters. Owner, repository, and automation ID segments are validated by pattern. Anything else is rejected before it leaves your computer. |
+| Route allowlist | Only the routes in the [API reference](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/API-reference) are forwarded, each with its allowed methods and query parameters. Owner, repository, and automation ID segments are validated by pattern. Anything else is rejected before it leaves your computer. |
 | Token format | The `Authorization` header must look like a GitHub token (`Bearer` or `token`). The local server forwards it but never stores or logs it. Only writes are logged, and only their method, path, and status. |
 | Limits | Request bodies are capped at 1 MiB, and upstream calls time out after 30 seconds. |
 | Redirects | Only `GET` requests follow redirects, at most 3, and only within `api.github.com`, so the token never goes to another host. |
