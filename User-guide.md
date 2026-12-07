@@ -97,6 +97,7 @@ The token stays in the page's memory only. Refreshing the page or choosing **Sig
    - **Pause** stops after the current repository. **Stop** ends the run.
    - If GitHub rejects the configuration, the run pauses so you can **Stop** or **Continue with the rest**.
    - Choose **Download report (CSV)** when the run ends.
+   - **Large runs.** Each repository takes about 6 of the 900 points a minute GitHub allows (a check before the write, then the write), so the app creates about 120 a minute: about 35 minutes for 4,000 repositories. GitHub also limits how much content an account creates, in general to about 80 requests a minute and 500 an hour. If it applies that limit to automations, the run waits each time and takes hours instead, but no repository fails because of it. Keep the tab open, because the token lives only in it, and visible, because browsers slow down background tabs. The app keeps the screen awake while it runs.
 
 ## Work with automations
 
