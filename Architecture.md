@@ -34,7 +34,7 @@ The local server is deliberately narrow:
 
 ## Prompt improvement with Copilot
 
-The local server also serves `POST /api/copilot/improve-prompt` ([`server/copilotPrompt.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/copilotPrompt.ts)), with the same loopback, same-origin, app header, and token checks as the GitHub routes. It asks Copilot to rewrite a prompt through the [Copilot SDK](https://github.com/microsoft/copilot-sdk), which runs the Copilot runtime on this computer, or in the container. Copilot gets nothing but the prompt, and can only answer with text:
+The local server also serves `POST /api/copilot/improve-prompt` ([`server/copilotPrompt.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/copilotPrompt.ts)), with the same loopback, same-origin, app header, and token checks as the GitHub routes. It asks Copilot to rewrite a prompt through the [Copilot SDK](https://github.com/microsoft/copilot-sdk), which runs the Copilot runtime on this computer, or in the container. Copilot gets nothing but the prompt and the automation's tool list, and can only answer with JSON in a fixed shape:
 
 | Guard | Behavior |
 | --- | --- |
@@ -42,7 +42,8 @@ The local server also serves `POST /api/copilot/improve-prompt` ([`server/copilo
 | Only this token | The runtime signs in with the token from the request and nothing else: stored Copilot CLI and GitHub CLI sign-ins, and tokens in the environment, aren't used. Classic personal access tokens are refused before Copilot is asked, since Copilot doesn't accept them. |
 | Clean environment | The runtime gets an empty environment apart from `PATH`, a temporary `HOME`, and proxy and certificate settings when they're set. |
 | Throwaway home | Its Copilot home and working folder is a new temporary folder, deleted afterwards. Nothing in `~/.copilot` applies (settings, MCP servers, skills, plugins, or instructions), and the prompt isn't kept. |
-| No tools | Copilot gets no tools, and every permission request is refused. Its instructions are replaced with the app's own, and the prompt is passed as text to rewrite, never as instructions. |
+| No tools | Copilot gets no tools, and every permission request is refused. Its instructions are replaced with the app's own, and the prompt and tool list are passed as information, never as instructions. |
+| Checked suggestions | Copilot answers in a JSON schema the model enforces: the improved prompt, and the listed tools it needs that aren't enabled yet, with a reason each. The server keeps only tools that were in the request and aren't enabled, at most 20, with each reason on one line. The dialog adds only the ones the person keeps checked, and never removes a tool. |
 | Limits | Prompts of up to 10,000 characters, one improvement at a time, two minutes each. Closing the dialog or the page stops it. |
 | Logs | Only the outcome is logged, never the prompt, the reply, or the token. |
 
