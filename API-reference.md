@@ -1,4 +1,4 @@
-The app talks to the [GitHub REST API](https://docs.github.com/en/enterprise-cloud@latest/rest?apiVersion=2026-03-10), and it pins [API version](https://docs.github.com/en/enterprise-cloud@latest/rest/about-the-rest-api/api-versions?apiVersion=2026-03-10) `2026-03-10` on every request. Requests go from the browser to the app's local server, which forwards an allowlist of routes to `https://api.github.com`. [Architecture](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Architecture) explains why. Two features use Copilot instead: prompt improvement, which asks GitHub Copilot through the Copilot SDK (see [Copilot, for improving prompts](#copilot-for-improving-prompts)), and the run page, which reads a run's activity from the Copilot API (see [Copilot API, for following runs](#copilot-api-for-following-runs)).
+The app talks to the [GitHub REST API](https://docs.github.com/en/enterprise-cloud@latest/rest?apiVersion=2026-03-10), and it pins [API version](https://docs.github.com/en/enterprise-cloud@latest/rest/about-the-rest-api/api-versions?apiVersion=2026-03-10) `2026-03-10` on every request. Requests go from the browser to the app's local server, which forwards an allowlist of routes to `https://api.github.com`. [Architecture](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Architecture) explains why. Login with GitHub uses GitHub's device flow instead (see [Login with GitHub](#login-with-github)), and two features use Copilot: prompt improvement, which asks GitHub Copilot through the Copilot SDK (see [Copilot, for improving prompts](#copilot-for-improving-prompts)), and the run page, which reads a run's activity from the Copilot API (see [Copilot API, for following runs](#copilot-api-for-following-runs)).
 
 > [!NOTE]
 > The agent automation endpoints are in public preview and subject to change.
@@ -31,6 +31,7 @@ The app talks to the [GitHub REST API](https://docs.github.com/en/enterprise-clo
 | 22 | `GET` | `/agents/repos/{owner}/{repo}/automations/{automation_id}/revisions?per_page=100` | Reads the automation's newest revisions after saving an edit, up to three times a second apart. The save's own revision and the version it started from are found by the exact times GitHub stamped them, and any change someone else saved in between is reported with the fields the save replaced. | Edit (save) | [List revisions for an automation](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#list-revisions-for-an-automation) |
 | 23 | `GET` | `/agents/repos/{owner}/{repo}/automations/{automation_id}/tasks?per_page=10` | Lists an automation's recent runs. GitHub orders them by when they last changed, which a run in progress doesn't, so the app reads the newest 10 and shows a run still going, or else the newest: **Running** and **View run** on each row of the list's current page, checked again every 20 seconds while a run is going. The run page lists 20, newest first, in its run picker. | View automations, run page | [List tasks for an automation in a repository](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#list-tasks-for-an-automation-in-a-repository) |
 | 24 | `GET` | `/agents/repos/{owner}/{repo}/tasks/{task_id}` | Reads one run: its state, branch, page on github.com, and sessions, with each session's model, the AI credits it has used, and its error. Read every 10 seconds while the run is going. Right after **Run**, GitHub may not have created the task yet, so a `404` is tried again every few seconds for up to 3 minutes. | Run page | [Get a task by repo](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-tasks/agent-tasks?apiVersion=2026-03-10#get-a-task-by-repo) |
+| 25 | `GET` | `/user/orgs?per_page=100` | Lists the organizations the signed-in account belongs to, to choose one after logging in with GitHub or when switching organizations. | Log in, Switch organization | [List organizations for the authenticated user](https://docs.github.com/en/enterprise-cloud@latest/rest/orgs/orgs?apiVersion=2026-03-10#list-organizations-for-the-authenticated-user) |
 
 All of these routes, and nothing else, are on the local server's allowlist in [`server/githubProxy.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/githubProxy.ts). The typed functions that call them live in [`src/api/github.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/api/github.ts).
 
@@ -47,6 +48,19 @@ One feature asks GitHub Copilot instead of calling the REST API: **Improve promp
 | AI credits | Each improvement is a Copilot request and consumes AI credits from the token owner's Copilot plan, as Copilot CLI does. One AI credit is US$0.01. The dialog shows what each improvement used. Copilot reads the automation's tool list as well as the prompt, so with the 80 or so tools GitHub lists for a repository an improvement uses about 1.5 to 2 AI credits. [Usage-based billing](https://docs.github.com/copilot/concepts/billing-and-usage/organizations-and-enterprises/billing) |
 | Model | The account's default Copilot model |
 | Limits | One improvement at a time, two minutes each |
+
+## Login with GitHub
+
+**Login with GitHub** uses GitHub's [device flow](https://docs.github.com/en/enterprise-cloud@latest/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#device-flow) for the console's OAuth App, **Agentic Automation Console** (client ID `Ov23ctFX3mLL9hn6cXR7`, or `AAC_GITHUB_CLIENT_ID` when set). The device flow needs only the public client ID, no client secret. github.com's login endpoints don't accept requests from browsers, so the local server makes them ([`server/githubSignIn.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/githubSignIn.ts)):
+
+| Local route | github.com request | Purpose |
+| --- | --- | --- |
+| `GET /api/sign-in/github` | None | Whether this console has a client ID, so **Login with GitHub** either starts or shows how to set it up |
+| `POST /api/sign-in/github/device` | `POST https://github.com/login/device/code` with the client ID and scopes `repo read:org` | Gets the code to enter at github.com/login/device, valid for 15 minutes |
+| `POST /api/sign-in/github/token` | `POST https://github.com/login/oauth/access_token` with the device code | Checks whether the code has been entered and the console authorized, at the interval GitHub sets (5 seconds, plus 5 more each time GitHub asks to slow down) |
+| `POST /api/sign-in/github/refresh` | `POST https://github.com/login/oauth/access_token` with `grant_type=refresh_token` | Renews an expiring token, when the next request comes within five minutes of its eight hours running out. Tokens from the device flow renew without a client secret. [Refreshing an access token](https://docs.github.com/en/enterprise-cloud@latest/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#refreshing-an-access-token-with-a-refresh-token) |
+
+The token and refresh token go to the browser, which keeps them in memory like a pasted token. The token works like a classic token with the `repo` and `read:org` scopes; the token permissions below apply to it as to a classic token.
 
 ## Copilot API, for following runs
 
@@ -68,6 +82,7 @@ The run page shows what Copilot does during a run, step by step, from the run's 
 | `GET /user` | No permission needed | No scope needed |
 | `GET /orgs/{org}` | No permission needed | No scope needed. Owners with `admin:org` see full details. |
 | `GET /orgs/{org}/repos` | **Metadata: read**, granted automatically with repository access | `repo` to include private and internal repositories |
+| `GET /user/orgs` (#25) | No permission needed | `read:org` |
 | `GET /orgs/{org}/copilot/model-policies` | **Organization Administration: write**, used by an organization owner | `admin:org` or `repo`, used by an organization owner |
 | Agent automation reads: #5, #6, #8, #9, #10, #22, #23, #24 | **Agent tasks: read** | `repo` |
 | Agent automation writes: #7, #11, #12, #13 | **Agent tasks: write** | `repo` |
@@ -89,7 +104,7 @@ sequenceDiagram
   participant App as Browser app
   participant GH as GitHub API (via the local server)
   participant CP as Copilot API (via the local server)
-  Note over App,GH: Connect
+  Note over App,GH: Log in (with GitHub, the device flow comes first; see Login with GitHub)
   App->>GH: GET /user
   App->>GH: GET /orgs/{org}
   App->>GH: GET /orgs/{org}/repos (all pages, 4 at a time)
@@ -134,7 +149,7 @@ The optional **Check every repository** action adds one `GET /agents/repos/{owne
 
 | Flow | Calls, in order | Writes |
 | --- | --- | --- |
-| Connect | #1, #2, then #3 in the background, then #14 for every repository, 4 at a time | None |
+| Log in | With GitHub: the device flow, then #1 and #25, then #2 for the organization chosen. With a token: #1, #2. Then #3 in the background, and #14 for every repository, 4 at a time | None |
 | Create | #8, #9, and #6 for the source repository<br>#4<br>#5 for the quick check (#6 per repository for an optional full check)<br>#14 for the selected repositories<br>Per repository: #6, then #7, then with the Copilot bypass on, #15, then per ruleset #16, #20, #16, #17, and #20 again (#21 after a same-moment change; #18 for organization rulesets and #19 for enterprise rulesets, when ticked) | One `POST` per repository, up to 6 at once, plus one `PUT` per ruleset Copilot is added to |
 | View automations | #5 for the list, then #23 for each automation on the page (optional full check: #6 per repository) | None |
 | Run page | #23 for the run picker, then #24 every 10 seconds and the Copilot API's session events every 3 seconds while the run is going | None |

@@ -6,7 +6,7 @@ Every value on screen comes live from the GitHub REST API, except a run's activi
 
 ```mermaid
 flowchart TD
-  connect["Connect<br/>organization, then token"] --> overview{"Overview<br/>logo, introduction, organization summary"}
+  connect["Log in<br/>with GitHub or a token, then an organization"] --> overview{"Overview<br/>logo, introduction, organization summary"}
   overview --> hub["View automations<br/>one list: filter, select, check every repository"]
   overview --> create["Create automation<br/>Configure → Repositories → Review → Deploy"]
   overview --> repos["Repositories<br/>eligibility and branch protection, export to CSV"]
@@ -17,14 +17,20 @@ flowchart TD
   run --> follow
 ```
 
-### Connect
+### Log in
+
+The first screen offers **Login with GitHub** and **Login with a token**, in GitHub's own style: the console and GitHub side by side, joined by a dotted line.
+
+**Login with GitHub** uses GitHub's device flow, as GitHub CLI does. The console shows a code, one box per character, with how long it stays valid; **Copy code and open GitHub** copies it and opens github.com/login/device, and while you authorize the console there, the dots travel toward GitHub. Once you've authorized it, the console notices on its own, then lists the organizations you belong to, with a filter when there are many and a field for any other organization. Choosing one checks it with GitHub and opens the console. The token GitHub issues lasts eight hours, and the console renews it before then.
+
+**Login with a token** takes two steps:
 
 1. **Organization.** Enter the organization's name, or paste its github.com address.
 2. **Token.** Paste a fine-grained or classic personal access token. The app checks it right away:
    - [Get the authenticated user](https://docs.github.com/en/enterprise-cloud@latest/rest/users/users?apiVersion=2026-03-10#get-the-authenticated-user) confirms the token works and who it belongs to.
    - [Get an organization](https://docs.github.com/en/enterprise-cloud@latest/rest/orgs/orgs?apiVersion=2026-03-10#get-an-organization) confirms the token can see the organization.
 
-The token stays in the page's memory and is never saved, so refreshing the page or choosing **Sign out** signs you out. Once you're connected, the app loads every repository in the organization in the background, fetching pages in parallel.
+Either way, the token stays in the page's memory and is never saved, so refreshing the page or choosing **Sign out** signs you out. **Switch organization** in the account menu goes back to choosing an organization, with the same login. Once you're connected, the app loads every repository in the organization in the background, fetching pages in parallel.
 
 ### Layout
 

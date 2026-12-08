@@ -14,6 +14,7 @@ flowchart LR
   client -- "/api/github/* + Bearer token<br/>same origin at 127.0.0.1" --> guard
   guard -- "pinned X-GitHub-Api-Version: 2026-03-10" --> gh[("api.github.com")]
   guard -- "a run's session events" --> cp[("Copilot API<br/>api.*.githubcopilot.com")]
+  guard -- "Login with GitHub (device flow)" --> ghlogin[("github.com/login")]
 ```
 
 ## Why there's a local server
@@ -47,6 +48,20 @@ The local server also serves `POST /api/copilot/improve-prompt` ([`server/copilo
 | Checked suggestions | Copilot answers in a JSON schema the model enforces: the improved prompt, the listed tools it needs that aren't enabled yet, with a reason each, and whether runs started by events must change anything in the repository. The server keeps only tools that were in the request and aren't enabled, at most 30, with each reason on one line, and adds the tools a chosen or enabled tool can't work without, by GitHub's tool IDs: pushing the working branch for opening a pull request, and reading and readying a pull request for merging it. A wider write scope is suggested only for event triggers still limited to the item that started the run. The dialog applies only what the person keeps checked, and never removes a permission. |
 | Limits | Prompts of up to 10,000 characters, one improvement at a time, two minutes each. Closing the dialog or the page stops it. |
 | Logs | Only the outcome is logged, never the prompt, the reply, or the token. |
+
+## Login with GitHub
+
+**Login with GitHub** runs GitHub's device flow through the local server ([`server/githubSignIn.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/githubSignIn.ts)), with the same loopback, same-origin, and app header checks as the GitHub routes:
+
+| Guard | Behavior |
+| --- | --- |
+| No secret | The device flow needs only the OAuth App's public client ID, built in or set with `AAC_GITHUB_CLIENT_ID`. There's no client secret to ship or keep. |
+| github.com's login only | The server calls just `https://github.com/login/device/code` and `https://github.com/login/oauth/access_token`, following no redirects, with a 15-second timeout and a 64 KB answer limit. |
+| Checked answers | Codes, tokens, and refresh tokens must have GitHub's shapes, and the address the page opens must be on github.com. |
+| Nothing kept | Tokens pass to the page, which keeps them in memory like a pasted one. The server never stores or logs them. |
+| Renewal in the page | For an OAuth App with expiring tokens, the page's API client renews the token when a request comes within five minutes of its expiry: once, for every request waiting on it. The old token and refresh token stop working the moment GitHub issues new ones. Requests never fail because of renewal: if GitHub refuses the refresh token, renewal stops and requests carry on with the current token until GitHub rejects it, which ends a scan or bulk run like any rejected token; a failure that can pass, such as a dropped connection, is tried again 30 seconds later. |
+
+After login, the page lists the account's organizations and checks the one chosen, then opens the console as with a token. **Switch organization** returns to that list with the same client, so no new login is needed.
 
 ## Following runs
 
@@ -152,17 +167,17 @@ An outcome is uncertain when the connection drops or GitHub returns a `5xx` erro
 
 ## Container
 
-The [container image](https://github.com/jackgkafaty/AgenticAutomation_CLI/tree/main/Container) serves the same production build with a small production server, `Container/server.mjs`, instead of `vite preview`. It loads the app's own local server (`server/githubProxy.ts`, `server/copilotPrompt.ts`, and `server/agentSessions.ts`) and security policy (`server/contentSecurityPolicy.ts`), so everything above applies unchanged. The image includes the Copilot SDK with the Copilot runtime for its platform, which runs as the same unprivileged `node` user and works in a temporary folder under `/tmp` that it deletes. Inside the container the server listens on every interface, because a container can't publish a server that listens only on `127.0.0.1`. Publishing it with `-p 127.0.0.1:4173:4173` keeps it reachable only from the computer running it, and the local server still refuses requests not addressed to `localhost` or `127.0.0.1`, as does Vite's host check. The token stays in the browser tab; the container keeps nothing.
+The [container image](https://github.com/jackgkafaty/AgenticAutomation_CLI/tree/main/Container) serves the same production build with a small production server, `Container/server.mjs`, instead of `vite preview`. It loads the app's own local server (`server/githubProxy.ts`, `server/githubSignIn.ts`, `server/copilotPrompt.ts`, and `server/agentSessions.ts`) and security policy (`server/contentSecurityPolicy.ts`), so everything above applies unchanged. The image includes the Copilot SDK with the Copilot runtime for its platform, which runs as the same unprivileged `node` user and works in a temporary folder under `/tmp` that it deletes. Inside the container the server listens on every interface, because a container can't publish a server that listens only on `127.0.0.1`. Publishing it with `-p 127.0.0.1:4173:4173` keeps it reachable only from the computer running it, and the local server still refuses requests not addressed to `localhost` or `127.0.0.1`, as does Vite's host check. The token stays in the browser tab; the container keeps nothing.
 
 ## Source layout
 
 | Path | Contents |
 | --- | --- |
-| `server/` | Vite plugins: the local server's GitHub proxy, Copilot prompt improvement, and agent session reader, and the CSP injector and anti-framing headers, with tests |
+| `server/` | Vite plugins: the local server's GitHub proxy, GitHub login, Copilot prompt improvement, and agent session reader, and the CSP injector and anti-framing headers, with tests |
 | `src/api/` | HTTP client, typed GitHub endpoint functions, the Copilot prompt improvement call, error classes, retry policy, `Link` header parsing, and API types |
 | `src/state/` | Session context, quick and full checks, the job runner, theme, and PWA install handling |
 | `src/lib/` | Pure logic: drafts and payloads, triggers, tools, models, eligibility, the automation inventory, listbox helpers, and formatting |
-| `src/pages/` | Connect, the signed-in shell (header, tabs, sidebar), Overview, the automations hub, Repositories, the run page, and the Create, Edit, Run, and Delete flows, with each flow's planning logic |
+| `src/pages/` | Login (`connect/`), the signed-in shell (header, tabs, sidebar), Overview, the automations hub, Repositories, the run page, and the Create, Edit, Run, and Delete flows, with each flow's planning logic |
 | `src/components/` | UI building blocks (`ui/`), the automation form (`automation/`), the repository picker (`repos/`), and run progress and ledgers (`run/`) |
 | `src/styles/` | Theme tokens with GitHub Primer's light and dark values, Sass mixins, and global styles |
 | `public/` | Favicon, PWA manifest, and icons |

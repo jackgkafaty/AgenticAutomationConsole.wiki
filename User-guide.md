@@ -2,10 +2,12 @@
 
 - **Docker** to run the published image, or **Node.js 22.12 or later** to run the app and its local server from source.
 - **A current browser**, such as Chrome, Edge, Safari, or Firefox.
-- **A GitHub token** for a user with write access to the target repositories, as described next.
+- **A GitHub account** with write access to the target repositories, to log in with GitHub, or a token for one, as described next.
 - Repositories that are private or internal, with Copilot cloud agent and automations enabled.
 
 ## Create a token
+
+Only needed to log in with a token. **Login with GitHub** needs none.
 
 ### Fine-grained personal access token (recommended)
 
@@ -73,14 +75,35 @@ Or serve the build with the same production server the container uses (Node.js 2
 npm run prod    # builds, then serves at http://127.0.0.1:4173
 ```
 
+### Set up Login with GitHub
+
+Login with GitHub uses the console's own OAuth App, built in, so there's nothing to set up. To use one your organization registers instead, for example to manage its approval under the organization's third-party access settings:
+
+1. Register an OAuth App in the organization's or your settings, under **Developer settings → OAuth Apps → New OAuth App**. Any homepage works. The form requires a callback URL, such as `http://127.0.0.1:4173`, though login doesn't use it.
+2. Check **Enable Device Flow**, then register it. Don't generate a client secret: the device flow doesn't need one. **Expire user access tokens** can stay on; the console renews them.
+3. Start the console with `AAC_GITHUB_CLIENT_ID` set to the app's Client ID: `docker run -e AAC_GITHUB_CLIENT_ID=<client ID> …`, or `AAC_GITHUB_CLIENT_ID=<client ID> npm run dev`.
+
+A console with no client ID shows these steps when you choose **Login with GitHub**.
+
 To install it, open <http://127.0.0.1:4173>, then choose **Install app** in the header (Chrome or Edge) or **File → Add to Dock** (Safari). The installed app has shortcuts for Create, Edit, and Delete. It still needs `npm run local`, `npm run prod`, or the container running to reach GitHub.
 
-## Connect
+## Log in
 
-1. Enter the organization name, or paste its github.com address, then choose **Continue**.
-2. Paste the token, then choose **Connect**. The app checks the token against GitHub, then opens **Overview**. The tab bar shows repositories loading in the background.
+### Login with GitHub
 
-The token stays in the page's memory only. Refreshing the page or choosing **Sign out** clears it.
+1. Choose **Login with GitHub**. The console gets a code from GitHub and shows it.
+2. Choose **Copy code and open GitHub**. GitHub's device page opens with the code copied: paste it, then choose **Authorize Agentic Automation Console**. The console notices on its own within a few seconds; there's nothing to copy back.
+3. Choose one of your organizations, or enter another by name or github.com address. The console checks it, then opens **Overview**.
+
+Login asks for the `repo` and `read:org` scopes, as a classic token with `repo` would have. The token GitHub issues lasts eight hours; the console renews it in the background before then. An organization that restricts third-party apps has to approve the console once: an organization owner approves **Agentic Automation Console** under **Third-party access** in the organization's settings.
+
+### Login with a token
+
+1. Choose **Login with a token**.
+2. Enter the organization name, or paste its github.com address, then choose **Continue**.
+3. Paste the token, then choose **Connect**. The app checks the token against GitHub, then opens **Overview**. The tab bar shows repositories loading in the background.
+
+Either way, the token stays in the page's memory only. Refreshing the page or choosing **Sign out** clears it. To work in another organization, choose **Switch organization** in the account menu: it goes back to choosing one, without logging in again.
 
 ## Deploy one automation to many repositories
 
@@ -198,5 +221,11 @@ The **Repositories** export (`repositories-<organization>-<date>.csv`) has these
 | *Couldn’t read this run’s activity* with *This token can’t read this run’s log* | GitHub's Copilot API refused the token for agent sessions | Sign in with the token `gh auth token` prints. The run's state and **Open on GitHub** still work. |
 | *GitHub is creating this run* on a run page | GitHub creates a run's task in the background after **Run** | Nothing. It appears within moments; the page waits up to 3 minutes. |
 | *Showing the first 64 KB* in a step | The step's output is longer | Choose **See all of it on GitHub**. |
-| You're signed out after a refresh | Tokens are never saved | Connect again. |
+| *This organization hasn’t approved the console’s GitHub sign-in.* | The organization restricts third-party OAuth Apps | Ask an organization owner to approve **Agentic Automation Console** under **Third-party access** in the organization's settings, or log in with a token. |
+| *The code expired* | Codes from GitHub work for 15 minutes | Choose **Get a new code**. |
+| *Sign-in was canceled* | Authorization was declined on GitHub's page | Choose **Try again**. |
+| *GitHub doesn’t recognize the console’s OAuth App* | `AAC_GITHUB_CLIENT_ID` isn't the Client ID of an OAuth App | Check the ID on the app's settings page. |
+| *The console’s OAuth App doesn’t allow device sign-in* | The OAuth App doesn't have device flow on | Check **Enable Device Flow** in the app's settings. |
+| *Your GitHub login expired. Log in again.* | GitHub refused to renew the token, for example because the console's authorization was revoked in your GitHub settings | Log in again. |
+| You're signed out after a refresh | Tokens are never saved | Log in again. |
 | `npm install` fails with `EALLOWREMOTE` | npm 12 refuses tarballs from your registry's storage host | Run `npm install --allow-remote=all` for that install. |
