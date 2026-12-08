@@ -34,16 +34,16 @@ Keep every `resolved` URL in `package-lock.json` on `https://registry.npmjs.org/
 
 | Suite | Covers |
 | --- | --- |
-| `server/agentSessions.test.ts` | Reading a run's session events: the path and query checks, only GitHub's Copilot API hosts, refusing other pages, methods, and requests without a token before asking GitHub, and smaller pages when a page is too large |
+| `server/agentSessions.test.ts` | Reading a run's session events: the path and query checks, the Copilot API URL keeping the session ID to one path segment, only GitHub's Copilot API hosts, refusing other pages, methods, and requests without a token before asking GitHub, and smaller pages when a page is too large |
 | `src/api/client.test.ts` | Background reads sharing four connections so other requests go out at once, and a cancelled read giving up its wait |
 | `src/lib/runLog.test.ts` | Turning a session's events into a run's timeline: one step per tool call with its fullest output, the instructions, the agent's messages, problems the run reported, and naming tools by what they did |
 | `src/lib/runState.test.ts` | Choosing the run to show when GitHub lists a finished run before one still going |
 | `server/githubSignIn.test.ts` | GitHub login: the client ID setting, reading GitHub's codes, tokens, and renewals, refusing other pages, methods, and login without an app before asking GitHub, and the exact requests to github.com |
 | `server/githubProxy.test.ts` | The route and method allowlist, rejecting path traversal and unexpected queries, the request guards, and never calling GitHub without a token or with a non-JSON body |
 | `src/api/retry.test.ts` | Bulk jobs keep waiting out rate limits, and the backoff when GitHub gives no hint |
-| `src/lib/automationSave.test.ts` | Finding an edit's own revision by its exact time, and what a save at the same moment replaced |
-| `src/lib/copilotBypass.test.ts` | Naming what someone else changed in a bypass list at the same moment as the app's write |
-| `src/lib/draft.test.ts` | Blocking models the organization's policy disables, and spelling out trigger permission changes |
+| `src/lib/automationSave.test.ts` | Finding an edit's own revision by its exact time, what a save at the same moment replaced, and which restrictions to make again |
+| `src/lib/copilotBypass.test.ts` | Naming what someone else changed in a bypass list at the same moment as the app's write, and taking back only what they removed or narrowed |
+| `src/lib/draft.test.ts` | Blocking models the organization's policy disables, spelling out trigger permission changes, making an edit to the latest version setting by setting, and making restrictions again without widening anything |
 | `src/lib/models.test.ts` | Building the model picker from the organization's model policy, using only the names it gives |
 | `src/lib/parsing.test.ts` | Reading the organization from a name or github.com address, and Markdown editor formatting |
 | `src/state/protectionQueue.test.ts` | The branch protection check queue: priorities, claims, rechecks, and holding background checks |
@@ -90,7 +90,7 @@ Everything container related is in [`Container/`](https://github.com/jackgkafaty
 | --- | --- |
 | [`Container/Dockerfile`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/Container/Dockerfile) | Builds the image in three stages: the app, the server's npm package, and the image |
 | [`Container/Dockerfile.dockerignore`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/Container/Dockerfile.dockerignore) | Keeps `node_modules`, `dist`, and Git data out of the build context |
-| [`Container/server.mjs`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/Container/server.mjs) | The production server on port 4173, also run by `npm run prod`. It listens on `127.0.0.1` unless given `--host` (the image passes `--host 0.0.0.0`) and takes `--port`. It serves `dist/`, loads the app's `server/githubProxy.ts`, `server/copilotPrompt.ts`, and `server/contentSecurityPolicy.ts` as TypeScript so the proxy, prompt improvement, and security headers match `vite preview` exactly, caches hashed assets for a year, refuses host names other than `localhost` and IP addresses, and stops on Ctrl+C or `docker stop` |
+| [`Container/server.mjs`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/Container/server.mjs) | The production server on port 4173, also run by `npm run prod`. It listens on `127.0.0.1` unless given `--host` (the image passes `--host 0.0.0.0`) and takes `--port`. It serves `dist/`, loads the app's `server/githubProxy.ts`, `server/githubSignIn.ts`, `server/copilotPrompt.ts`, `server/agentSessions.ts`, and `server/contentSecurityPolicy.ts` as TypeScript so the proxy, login, prompt improvement, run log, and security headers match `vite preview` exactly, answers a request it can't read with `400` and one that fails with `500` without stopping, caches hashed assets for a year, refuses host names other than `localhost` and IP addresses, and stops on Ctrl+C or `docker stop` |
 | [`.github/workflows/container.yml`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/.github/workflows/container.yml) | Builds and publishes the image to GitHub Container Registry |
 
 How the image is built:
