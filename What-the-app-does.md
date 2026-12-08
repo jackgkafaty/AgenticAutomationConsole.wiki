@@ -1,6 +1,6 @@
 The Agentic Automation Console manages [GitHub Copilot agent automations](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10) across an organization. An agent automation tells Copilot cloud agent what to do (the prompt), when to do it (triggers such as a schedule, a new issue, or a failed workflow run), and how (model, reasoning effort, tools, and permissions). GitHub's UI manages automations one repository at a time. This app manages them across hundreds or thousands of repositories, and shows the effect of every change before it's made.
 
-Every value on screen comes live from the GitHub REST API. The app never shows sample or cached data. [API reference](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/API-reference) lists every call it makes.
+Every value on screen comes live from the GitHub REST API, except a run's activity, which comes from the Copilot API. The app never shows sample or cached data. [API reference](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/API-reference) lists every call it makes.
 
 ## The screens
 
@@ -13,6 +13,8 @@ flowchart TD
   hub --> edit["Edit<br/>Edit → Review"]
   hub --> run["Run<br/>Review → Run"]
   hub --> delete["Delete<br/>Review → Delete"]
+  hub --> follow["Run page<br/>status and a live timeline"]
+  run --> follow
 ```
 
 ### Connect
@@ -58,7 +60,7 @@ The form follows GitHub's New automation page:
 
 ### View automations
 
-One list of the agent automations GitHub returns for the organization, so only repositories that actually have one appear. Filter by automation or repository name, or by type (**Shared**, **Personal**, or **Selected**). Each row shows the repository, trigger count, model, and last update, with **Edit**, **Run**, and **Delete**. Tick rows, the header checkbox for the page, or **Select all *N*** to run or delete many at once. **Check every repository** adds shared automations other people created, and **New automation** opens Create.
+One list of the agent automations GitHub returns for the organization, so only repositories that actually have one appear. Filter by automation or repository name, or by type (**Shared**, **Personal**, or **Selected**). Each row shows the repository, trigger count, model, and last update, with **Edit**, **Run**, and **Delete**. An automation with a run going shows **Running** by its name; otherwise its row says how its last run ended, and when. **View run** opens the [run page](#run-page). Tick rows, the header checkbox for the page, or **Select all *N*** to run or delete many at once. **Check every repository** adds shared automations other people created, and **New automation** opens Create.
 
 ### Edit
 
@@ -72,7 +74,20 @@ One list of the agent automations GitHub returns for the organization, so only r
 | Step | What happens |
 | --- | --- |
 | **1. Review** | The selection grouped by name and type, with the repositories each one is in, whose AI credits the runs use, and an optional **Context** of up to 10,000 characters that's added to each automation's prompt for this run only. |
-| **2. Run** | Runs start up to 6 at once, paced to stay within GitHub's rate limits, with the same progress, pause, stop, and report controls as Deploy. Each result shows the task ID GitHub returned; GitHub creates the task in the background. |
+| **2. Run** | Runs start up to 6 at once, paced to stay within GitHub's rate limits, with the same progress, pause, stop, and report controls as Deploy. Each result shows the task ID GitHub returned; GitHub creates the task in the background. Once every run has started, **View run** on a result opens its [run page](#run-page), which waits for GitHub to create the run. |
+
+### Run page
+
+**View run** on a row of the list, or on a result after **Run**, opens the automation's run page. It follows GitHub's own pages for issues and agent sessions.
+
+| Part | What it shows |
+| --- | --- |
+| **Header** | The automation and its repository, a **Run** picker with its last 20 runs, newest first, each with its state, and **Open on GitHub** for the run's page on github.com. |
+| **Status** | The run's state as a GitHub label (**Running** with a live dot, **Queued**, **Waiting for input**, **Completed**, **Failed**, **Timed out**, or **Cancelled**), when it started, how long it has run, the model, the AI credits it has used, and the branch it works on. A session error shows in red. |
+| **Timeline** | What Copilot did, step by step: the automation's instructions, folded away, then each tool call as a row with its icon, what it did (such as **View routes/login.ts**, **Search the code**, or **Commit and push changes**), the command or details, whether it worked, and when. Open a row to see its output, the first 64 KB of it; edits show their patch as a diff. A problem the run reports about the automation, such as a missing permission, stands out in amber with its suggested fix. Copilot's own messages show as Markdown with its avatar. |
+| **Live** | While the run is going, the page reads new activity every 3 seconds and follows it at the bottom, where the Copilot head looks around beside **Copilot is working**. Scroll up or open a step and it stops following; **Jump to latest** picks it up again. When the run ends, the timeline closes with how it ended and how long it took. |
+
+Everything in the timeline is the agent's output, shown as text, or as Markdown without raw HTML and with images as text, so nothing from a run can load remote content. The activity comes from the Copilot API ([API reference](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/API-reference#copilot-api-for-following-runs)); if GitHub refuses the token for it, the page still shows the run's state and links to it on GitHub.
 
 ### Delete
 

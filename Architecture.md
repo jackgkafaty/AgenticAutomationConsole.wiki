@@ -13,6 +13,7 @@ flowchart LR
   end
   client -- "/api/github/* + Bearer token<br/>same origin at 127.0.0.1" --> guard
   guard -- "pinned X-GitHub-Api-Version: 2026-03-10" --> gh[("api.github.com")]
+  guard -- "a run's session events" --> cp[("Copilot API<br/>api.*.githubcopilot.com")]
 ```
 
 ## Why there's a local server
@@ -47,13 +48,27 @@ The local server also serves `POST /api/copilot/improve-prompt` ([`server/copilo
 | Limits | Prompts of up to 10,000 characters, one improvement at a time, two minutes each. Closing the dialog or the page stops it. |
 | Logs | Only the outcome is logged, never the prompt, the reply, or the token. |
 
+## Following runs
+
+The run page reads a run's activity from its agent session, through `GET /api/agent-sessions/{session_id}/events` on the local server ([`server/agentSessions.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/agentSessions.ts)), with the same loopback, same-origin, app header, and token checks as the GitHub routes:
+
+| Guard | Behavior |
+| --- | --- |
+| Fixed shape | The path holds a session ID, and the query at most one `after` event ID, both UUIDs. Only `GET` is allowed. |
+| GitHub's hosts only | The Copilot API host comes from GitHub's GraphQL API for the token, and must be `https://api.githubcopilot.com` or `https://api.<plan>.githubcopilot.com`, with no path, query, or credentials. Anything else is refused, and redirects aren't followed, so the token never goes to another host. |
+| Kept by hash | The host is remembered for 10 minutes, keyed by a SHA-256 hash of the token, never the token itself, for at most 50 tokens. |
+| Limits | Upstream calls time out after 30 seconds, and responses over 16 MB are refused; a page that big is asked for again 50 events at a time. |
+| Passed through | Events go to the browser unread, and are never logged or stored. |
+| Shown as text | The browser shows the agent's output as text, and its messages as Markdown without raw HTML, with images as text, so nothing from a run loads remote content. |
+
 ## Request pipeline in the browser
 
 [`src/api/client.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/api/client.ts) sends every request. [`src/api/github.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/api/github.ts) wraps each endpoint in a typed function.
 
 - **Writes the allowlist permits.** `POST`, `PATCH`, and `DELETE` for automations, and `PUT` only for repository, organization, and enterprise rulesets, which the Copilot bypass uses.
 - **Throttle.** Every request is paced by a shared budget of 12 points a second (a read costs 1 point, a write 5) that can burst to 180 points, so no minute goes over GitHub's [secondary rate limit](https://docs.github.com/en/enterprise-cloud@latest/rest/using-the-rest-api/rate-limits-for-the-rest-api?apiVersion=2026-03-10) of 900 points. When GitHub reports a rate limit, every request waits until it lifts, not only the one that hit it, then resumes at the steady pace.
-- **Parallel pagination.** Lists use `per_page=100`. When the first response's `Link` header includes a `last` page, the remaining pages load in parallel: 6 at a time for organization repositories, 4 for automations. Otherwise the client follows `next` links, reusing only their query string, because GitHub can point `next` at an ID-based path.
+- **Parallel pagination.** Lists use `per_page=100`. When the first response's `Link` header includes a `last` page, the remaining pages load in parallel: 4 at a time for organization repositories and for automations. Otherwise the client follows `next` links, reusing only their query string, because GitHub can point `next` at an ID-based path.
+- **Background reads.** Browsers open at most six connections to one server, and every request goes to the local one. Reads nobody is waiting on, such as the repository list, the branch protection check, full checks, and each list row's latest run, share four of them, so what you're doing, such as following a run, never waits behind a long scan.
 - **Rate-limit retries.** On a primary or secondary rate limit, the client waits for `Retry-After`, then for `X-RateLimit-Reset`, then backs off exponentially from one minute, up to 15 minutes a wait, for up to 3 retries ([`src/api/retry.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/api/retry.ts)). Create, delete, and run jobs keep waiting for as long as GitHub asks rather than marking a repository failed: a rate-limited request was refused, so nothing was written and sending it again can't duplicate anything. **Stop** ends the wait. While a job runs, a screen wake lock keeps the computer from sleeping.
 - **Errors that say what to do.** API errors keep their status, rate-limit details, SSO header, and accepted permissions, so messages can say what to fix ([`src/api/errors.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/api/errors.ts)).
 - **Cancellation.** Every call accepts an `AbortSignal`, so leaving a screen or pressing Stop cancels pending reads and waits.
@@ -122,7 +137,7 @@ An outcome is uncertain when the connection drops or GitHub returns a `5xx` erro
   - `script-src` limited to `'self'` and a SHA-256 hash of the inline theme script
   - `style-src 'self'`: only the app's own style sheets. The prompt editor, [CodeMirror](https://codemirror.net), normally adds its styles in a `<style>` element, which this refuses, so [`src/lib/editorStyles.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/lib/editorStyles.ts) puts them in a constructed style sheet adopted by the page instead. No `'unsafe-inline'` is needed.
   - `connect-src 'self'` and `font-src 'self'`
-  - `img-src` adds only GitHub avatars, `https://github.com` for the model provider logos GitHub's own picker uses, and `https://github.githubassets.com` for the Copilot animation on the overview, the same one GitHub shows on github.com/copilot
+  - `img-src` adds only GitHub avatars, `https://github.com` for the model provider logos GitHub's own picker uses, and `https://github.githubassets.com` for the Copilot animation GitHub shows on github.com/copilot, used on the overview, in Improve prompt, and while a run is live
   - `object-src 'none'` and `form-action 'none'`
   - no `unsafe-eval`: nothing in the app uses `eval` or `new Function`
 - **No referrer.** `referrer` is set to `no-referrer`.
@@ -137,17 +152,17 @@ An outcome is uncertain when the connection drops or GitHub returns a `5xx` erro
 
 ## Container
 
-The [container image](https://github.com/jackgkafaty/AgenticAutomation_CLI/tree/main/Container) serves the same production build with a small production server, `Container/server.mjs`, instead of `vite preview`. It loads the app's own local server (`server/githubProxy.ts` and `server/copilotPrompt.ts`) and security policy (`server/contentSecurityPolicy.ts`), so everything above applies unchanged. The image includes the Copilot SDK with the Copilot runtime for its platform, which runs as the same unprivileged `node` user and works in a temporary folder under `/tmp` that it deletes. Inside the container the server listens on every interface, because a container can't publish a server that listens only on `127.0.0.1`. Publishing it with `-p 127.0.0.1:4173:4173` keeps it reachable only from the computer running it, and the local server still refuses requests not addressed to `localhost` or `127.0.0.1`, as does Vite's host check. The token stays in the browser tab; the container keeps nothing.
+The [container image](https://github.com/jackgkafaty/AgenticAutomation_CLI/tree/main/Container) serves the same production build with a small production server, `Container/server.mjs`, instead of `vite preview`. It loads the app's own local server (`server/githubProxy.ts`, `server/copilotPrompt.ts`, and `server/agentSessions.ts`) and security policy (`server/contentSecurityPolicy.ts`), so everything above applies unchanged. The image includes the Copilot SDK with the Copilot runtime for its platform, which runs as the same unprivileged `node` user and works in a temporary folder under `/tmp` that it deletes. Inside the container the server listens on every interface, because a container can't publish a server that listens only on `127.0.0.1`. Publishing it with `-p 127.0.0.1:4173:4173` keeps it reachable only from the computer running it, and the local server still refuses requests not addressed to `localhost` or `127.0.0.1`, as does Vite's host check. The token stays in the browser tab; the container keeps nothing.
 
 ## Source layout
 
 | Path | Contents |
 | --- | --- |
-| `server/` | Vite plugins: the local server's GitHub proxy and Copilot prompt improvement, and the CSP injector and anti-framing headers, with tests |
+| `server/` | Vite plugins: the local server's GitHub proxy, Copilot prompt improvement, and agent session reader, and the CSP injector and anti-framing headers, with tests |
 | `src/api/` | HTTP client, typed GitHub endpoint functions, the Copilot prompt improvement call, error classes, retry policy, `Link` header parsing, and API types |
 | `src/state/` | Session context, quick and full checks, the job runner, theme, and PWA install handling |
 | `src/lib/` | Pure logic: drafts and payloads, triggers, tools, models, eligibility, the automation inventory, listbox helpers, and formatting |
-| `src/pages/` | Connect, the signed-in shell (header, tabs, sidebar), Overview, the automations hub, Repositories, and the Create, Edit, Run, and Delete flows, with each flow's planning logic |
+| `src/pages/` | Connect, the signed-in shell (header, tabs, sidebar), Overview, the automations hub, Repositories, the run page, and the Create, Edit, Run, and Delete flows, with each flow's planning logic |
 | `src/components/` | UI building blocks (`ui/`), the automation form (`automation/`), the repository picker (`repos/`), and run progress and ledgers (`run/`) |
 | `src/styles/` | Theme tokens with GitHub Primer's light and dark values, Sass mixins, and global styles |
 | `public/` | Favicon, PWA manifest, and icons |

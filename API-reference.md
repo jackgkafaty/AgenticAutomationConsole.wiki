@@ -1,4 +1,4 @@
-The app talks to the [GitHub REST API](https://docs.github.com/en/enterprise-cloud@latest/rest?apiVersion=2026-03-10), and it pins [API version](https://docs.github.com/en/enterprise-cloud@latest/rest/about-the-rest-api/api-versions?apiVersion=2026-03-10) `2026-03-10` on every request. Requests go from the browser to the app's local server, which forwards an allowlist of routes to `https://api.github.com`. [Architecture](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Architecture) explains why. The one exception is prompt improvement, which asks GitHub Copilot through the Copilot SDK; see [Copilot, for improving prompts](#copilot-for-improving-prompts).
+The app talks to the [GitHub REST API](https://docs.github.com/en/enterprise-cloud@latest/rest?apiVersion=2026-03-10), and it pins [API version](https://docs.github.com/en/enterprise-cloud@latest/rest/about-the-rest-api/api-versions?apiVersion=2026-03-10) `2026-03-10` on every request. Requests go from the browser to the app's local server, which forwards an allowlist of routes to `https://api.github.com`. [Architecture](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Architecture) explains why. Two features use Copilot instead: prompt improvement, which asks GitHub Copilot through the Copilot SDK (see [Copilot, for improving prompts](#copilot-for-improving-prompts)), and the run page, which reads a run's activity from the Copilot API (see [Copilot API, for following runs](#copilot-api-for-following-runs)).
 
 > [!NOTE]
 > The agent automation endpoints are in public preview and subject to change.
@@ -9,7 +9,7 @@ The app talks to the [GitHub REST API](https://docs.github.com/en/enterprise-clo
 | --- | --- | --- | --- | --- | --- |
 | 1 | `GET` | `/user` | Confirms the token works and identifies who is signed in. For classic tokens, the `X-OAuth-Scopes` response header shows which scopes the token has. | Connect | [Get the authenticated user](https://docs.github.com/en/enterprise-cloud@latest/rest/users/users?apiVersion=2026-03-10#get-the-authenticated-user) |
 | 2 | `GET` | `/orgs/{org}` | Confirms the organization exists and the token can see it, and supplies the name and avatar in the header. | Connect | [Get an organization](https://docs.github.com/en/enterprise-cloud@latest/rest/orgs/orgs?apiVersion=2026-03-10#get-an-organization) |
-| 3 | `GET` | `/orgs/{org}/repos` | Loads every repository in the organization: 100 per page, with pages fetched 6 at a time. Each repository's visibility, archived state, and your permissions decide whether it can host an automation. | Right after connecting. The list feeds the Create repository picker, eligibility, and full checks. | [List organization repositories](https://docs.github.com/en/enterprise-cloud@latest/rest/repos/repos?apiVersion=2026-03-10#list-organization-repositories) |
+| 3 | `GET` | `/orgs/{org}/repos` | Loads every repository in the organization: 100 per page, with pages fetched 4 at a time as [background reads](#how-requests-are-made). Each repository's visibility, archived state, and your permissions decide whether it can host an automation. | Right after connecting. The list feeds the Create repository picker, eligibility, and full checks. | [List organization repositories](https://docs.github.com/en/enterprise-cloud@latest/rest/repos/repos?apiVersion=2026-03-10#list-organization-repositories) |
 | 4 | `GET` | `/orgs/{org}/copilot/model-policies` | Read once, when the organization loads. The model picker offers only the cloud agent models the policy enables, and lists the ones it disables grayed out (unconfigured models, and models that follow a disabled default availability, count as disabled). It sends each model's name exactly as the policy gives it. Choosing a disabled model is blocked. When GitHub doesn't return the policy, such as `404` for an organization whose enterprise sets model policy through enterprise teams, every supported model is listed and a notice quotes GitHub's answer. | Create and Edit (Model section) | [Get model policies for an organization](https://docs.github.com/en/enterprise-cloud@latest/rest/copilot/copilot-model-policy-management?apiVersion=2026-03-10#get-model-policies-for-an-organization) |
 | 5 | `GET` | `/agents/automations` | Lists every automation **you created** across all repositories, personal and shared, in one paginated call with pages fetched 4 at a time. This one call powers the automations list, the Overview summary, and the Create quick check. | Overview, View automations, Create (review) | [List automations for user](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#list-automations-for-user) |
 | 6 | `GET` | `/agents/repos/{owner}/{repo}/automations` | Lists one repository's automations: every shared automation, including other people's, plus your personal ones. It serves five uses:<br>• Optional full checks.<br>• The re-check right before each create.<br>• Settling a create the network left uncertain.<br>• Fallback searches.<br>• ID suggestions for the "Other automations" triggers. | View automations, Create, Edit | [List automations for a repository](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#list-automations-for-a-repository) |
@@ -20,7 +20,7 @@ The app talks to the [GitHub REST API](https://docs.github.com/en/enterprise-clo
 | 11 | `PATCH` | `/agents/repos/{owner}/{repo}/automations/{automation_id}` | Saves an edit. Only the fields you changed are sent. | Edit (save) | [Update an automation](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#update-an-automation) |
 | 12 | `DELETE` | `/agents/repos/{owner}/{repo}/automations/{automation_id}` | Deletes each selected automation. | Delete (run) | [Delete an automation](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#delete-an-automation) |
 | 13 | `POST` | `/agents/repos/{owner}/{repo}/automations/{automation_id}/tasks` | Starts each selected automation once, with `event: manual` and optional context of up to 10,000 characters. GitHub answers `202` with a task ID and creates the task in the background. | Run | [Run an automation](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#run-an-automation) |
-| 14 | `GET` | `/repos/{owner}/{repo}/branches?protected=true&per_page=1` | Fills the **Branch protection** column: **Yes** when any branch is protected by a classic branch protection rule or a ruleset. One call per repository, six at a time within the app's 12 requests a second. Rows on screen, the repositories selected in Create, and **Recheck** go first; the background check waits while fewer than 250 requests of the hourly quota are left. Answers are remembered for the session. Signing in again in the same tab sends `If-None-Match` with the earlier ETag, so unchanged answers come back as `304` and don't count against the hourly rate limit. | Repositories, Create (repositories and review) | [List branches](https://docs.github.com/en/enterprise-cloud@latest/rest/branches/branches?apiVersion=2026-03-10#list-branches) |
+| 14 | `GET` | `/repos/{owner}/{repo}/branches?protected=true&per_page=1` | Fills the **Branch protection** column: **Yes** when any branch is protected by a classic branch protection rule or a ruleset. One call per repository, four at a time as [background reads](#how-requests-are-made), within the app's 12 requests a second. Rows on screen, the repositories selected in Create, and **Recheck** go first; the background check waits while fewer than 250 requests of the hourly quota are left. Answers are remembered for the session. Signing in again in the same tab sends `If-None-Match` with the earlier ETag, so unchanged answers come back as `304` and don't count against the hourly rate limit. | Repositories, Create (repositories and review) | [List branches](https://docs.github.com/en/enterprise-cloud@latest/rest/branches/branches?apiVersion=2026-03-10#list-branches) |
 | 15 | `GET` | `/repos/{owner}/{repo}/rulesets?includes_parents=true&targets=branch` | Lists every branch ruleset that applies to the repository: its own, and the organization's and enterprise's, with where each comes from. | Create (deploy) and Edit, with the Copilot cloud agent bypass | [Get all repository rulesets](https://docs.github.com/en/enterprise-cloud@latest/rest/repos/rules?apiVersion=2026-03-10#get-all-repository-rulesets) |
 | 16 | `GET` | `/repos/{owner}/{repo}/rulesets/{ruleset_id}` | Reads a repository ruleset's bypass list, to see whether Copilot cloud agent is on it and to change it. GitHub returns the list only to callers with write access to the ruleset, and the app never changes a ruleset whose list it couldn't read. | Create (deploy) and Edit, with the Copilot cloud agent bypass | [Get a repository ruleset](https://docs.github.com/en/enterprise-cloud@latest/rest/repos/rules?apiVersion=2026-03-10#get-a-repository-ruleset) |
 | 17 | `PUT` | `/repos/{owner}/{repo}/rulesets/{ruleset_id}` | Sends only `bypass_actors`: the list it read with Copilot cloud agent added (`Integration`, app ID 1143301, `always`) or, in Edit, removed. The rest of the ruleset stays as it is. | Create (deploy) and Edit (save), with the Copilot cloud agent bypass | [Update a repository ruleset](https://docs.github.com/en/enterprise-cloud@latest/rest/repos/rules?apiVersion=2026-03-10#update-a-repository-ruleset) |
@@ -29,6 +29,8 @@ The app talks to the [GitHub REST API](https://docs.github.com/en/enterprise-clo
 | 20 | `GET` | `/repos/{owner}/{repo}/rulesets/{ruleset_id}/history?per_page=100`, `/orgs/{org}/rulesets/{ruleset_id}/history`, `/enterprises/{enterprise}/rulesets/{ruleset_id}/history` | Reads the ruleset's newest versions right before each bypass list write, then twice after it, a second apart. The app's own version is by you, stamped within moments of the write, holds exactly the list written, and stays the newest on both reads. A version saved between the one the app read and its own came from someone else at the same moment and was undone by the app's write, so the repository is reported for review. If the history can't be read first, the bypass list isn't changed. | Create (deploy) and Edit (save), with the Copilot cloud agent bypass | [Get repository ruleset history](https://docs.github.com/en/enterprise-cloud@latest/rest/repos/rules?apiVersion=2026-03-10#get-repository-ruleset-history) |
 | 21 | `GET` | `…/rulesets/{ruleset_id}/history/{version_id}` (repository, organization, or enterprise) | Reads the bypass list of versions around the write: yours from those moments, to find the app's own, and the one its write replaced, to name what was undone. Nothing is written again. | Create (deploy) and Edit (save), with the Copilot cloud agent bypass | [Get repository ruleset version](https://docs.github.com/en/enterprise-cloud@latest/rest/repos/rules?apiVersion=2026-03-10#get-repository-ruleset-version) |
 | 22 | `GET` | `/agents/repos/{owner}/{repo}/automations/{automation_id}/revisions?per_page=100` | Reads the automation's newest revisions after saving an edit, up to three times a second apart. The save's own revision and the version it started from are found by the exact times GitHub stamped them, and any change someone else saved in between is reported with the fields the save replaced. | Edit (save) | [List revisions for an automation](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#list-revisions-for-an-automation) |
+| 23 | `GET` | `/agents/repos/{owner}/{repo}/automations/{automation_id}/tasks?per_page=10` | Lists an automation's recent runs. GitHub orders them by when they last changed, which a run in progress doesn't, so the app reads the newest 10 and shows a run still going, or else the newest: **Running** and **View run** on each row of the list's current page, checked again every 20 seconds while a run is going. The run page lists 20, newest first, in its run picker. | View automations, run page | [List tasks for an automation in a repository](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#list-tasks-for-an-automation-in-a-repository) |
+| 24 | `GET` | `/agents/repos/{owner}/{repo}/tasks/{task_id}` | Reads one run: its state, branch, page on github.com, and sessions, with each session's model, the AI credits it has used, and its error. Read every 10 seconds while the run is going. Right after **Run**, GitHub may not have created the task yet, so a `404` is tried again every few seconds for up to 3 minutes. | Run page | [Get a task by repo](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-tasks/agent-tasks?apiVersion=2026-03-10#get-a-task-by-repo) |
 
 All of these routes, and nothing else, are on the local server's allowlist in [`server/githubProxy.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/githubProxy.ts). The typed functions that call them live in [`src/api/github.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/api/github.ts).
 
@@ -46,6 +48,19 @@ One feature asks GitHub Copilot instead of calling the REST API: **Improve promp
 | Model | The account's default Copilot model |
 | Limits | One improvement at a time, two minutes each |
 
+## Copilot API, for following runs
+
+The run page shows what Copilot does during a run, step by step, from the run's agent session. The REST API returns a run's state (#24) but not its activity, so the local server reads the activity from the Copilot API, as GitHub CLI's `gh agent-task view --log` does. The browser calls `GET /api/agent-sessions/{session_id}/events?after={event_id}`, with the same token and checks as every other request ([`server/agentSessions.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/agentSessions.ts)). GitHub doesn't document this endpoint, so it may change.
+
+| | |
+| --- | --- |
+| Copilot API host | GitHub assigns each account a Copilot API host, such as `https://api.githubcopilot.com` or `https://api.enterprise.githubcopilot.com`. The local server asks GitHub's GraphQL API for it (`query { viewer { copilotEndpoints { api } } }`), accepts only `https://api.githubcopilot.com` or `https://api.<plan>.githubcopilot.com`, and remembers it for 10 minutes by a hash of the token. That's one GraphQL query per token every 10 minutes. |
+| Request | `GET {host}/agents/sessions/{session_id}/events?page_size=500&after={event_id}`, with `X-GitHub-Api-Version: 2026-01-09`, the version GitHub CLI uses |
+| Response | `{ "events": […], "total": 1135, "more": true }`: the session's events after the one given, oldest first, as GitHub sent them. `total` counts the session's events, and `more` says the page came back full, so more are already waiting. GitHub takes about as long for 500 events as for 100, so a long run loads in a few requests. A page over 16 MB, such as one holding long tool output, is asked for again 50 events at a time. |
+| Polling | Every 3 seconds while the run is going, reading only the events after the last one shown, and once more after it ends |
+| Tokens | Works with an OAuth token, such as the one `gh auth token` prints. GitHub may refuse other kinds of token for it; the run's state still shows, with a link to the run on GitHub. |
+| Cost | Reading a session isn't a REST request, so it doesn't count against the REST rate limit, and it uses no AI credits |
+
 ## Token permissions per endpoint
 
 | Endpoint | Fine-grained token | Classic token |
@@ -54,13 +69,14 @@ One feature asks GitHub Copilot instead of calling the REST API: **Improve promp
 | `GET /orgs/{org}` | No permission needed | No scope needed. Owners with `admin:org` see full details. |
 | `GET /orgs/{org}/repos` | **Metadata: read**, granted automatically with repository access | `repo` to include private and internal repositories |
 | `GET /orgs/{org}/copilot/model-policies` | **Organization Administration: write**, used by an organization owner | `admin:org` or `repo`, used by an organization owner |
-| Agent automation reads: #5, #6, #8, #9, #10, #22 | **Agent tasks: read** | `repo` |
+| Agent automation reads: #5, #6, #8, #9, #10, #22, #23, #24 | **Agent tasks: read** | `repo` |
 | Agent automation writes: #7, #11, #12, #13 | **Agent tasks: write** | `repo` |
 | `GET /repos/{owner}/{repo}/branches` (#14) | **Contents: read** | `repo` |
 | Listing and reading rulesets (#15, #16) | **Metadata: read**; the bypass list needs write access to the ruleset | `repo` |
 | `PUT /repos/{owner}/{repo}/rulesets/{ruleset_id}` (#17) | **Administration: write** | `repo`, as a repository admin |
 | Organization rulesets (#18) | **Organization Administration: write**, used by an organization owner | `admin:org` |
 | Enterprise rulesets (#19) | Not supported; use a classic token | `admin:enterprise`, as an enterprise owner |
+| A run's activity, from the Copilot API | Not documented by GitHub; an OAuth token works | Not documented by GitHub |
 | Ruleset history and versions (#20, #21) | The same as writing that ruleset: **Administration** for a repository's, **Organization Administration** for an organization's | The same as writing that ruleset |
 
 If the organization uses SAML single sign-on, authorize the token for it. The model policy is optional: when GitHub doesn't return it, the app keeps working with GitHub's published model list and quotes GitHub's answer.
@@ -72,10 +88,11 @@ sequenceDiagram
   autonumber
   participant App as Browser app
   participant GH as GitHub API (via the local server)
+  participant CP as Copilot API (via the local server)
   Note over App,GH: Connect
   App->>GH: GET /user
   App->>GH: GET /orgs/{org}
-  App->>GH: GET /orgs/{org}/repos (all pages, 6 at a time)
+  App->>GH: GET /orgs/{org}/repos (all pages, 4 at a time)
   App->>GH: GET /orgs/{org}/copilot/model-policies
   App->>GH: GET /repos/{owner}/{repo}/branches?protected=true (each repository, in the background)
   Note over App,GH: Create
@@ -92,6 +109,7 @@ sequenceDiagram
   end
   Note over App,GH: View automations
   App->>GH: GET /agents/automations (list)
+  App->>GH: GET …/automations/{automation_id}/tasks (each automation on the page: its latest run)
   Note over App,GH: Edit
   App->>GH: GET …/automations/{automation_id}
   App->>GH: GET …/automations/{automation_id} and PATCH back to back, then GET …/revisions
@@ -99,6 +117,10 @@ sequenceDiagram
   loop Each selected automation, up to 6 at once
     App->>GH: POST …/automations/{automation_id}/tasks
   end
+  Note over App,CP: Run page
+  App->>GH: GET …/automations/{automation_id}/tasks (run picker)
+  App->>GH: GET /agents/repos/{owner}/{repo}/tasks/{task_id} (every 10 seconds while the run is going)
+  App->>CP: GET /agents/sessions/{session_id}/events?after=… (every 3 seconds while the run is going)
   Note over App,GH: Delete
   loop Each selected automation, up to 6 at once
     App->>GH: GET …/automations/{automation_id} (confirm)
@@ -112,9 +134,10 @@ The optional **Check every repository** action adds one `GET /agents/repos/{owne
 
 | Flow | Calls, in order | Writes |
 | --- | --- | --- |
-| Connect | #1, #2, then #3 in the background, then #23 for every repository, 100 at a time, and #14 for any it can't answer | None |
+| Connect | #1, #2, then #3 in the background, then #14 for every repository, 4 at a time | None |
 | Create | #8, #9, and #6 for the source repository<br>#4<br>#5 for the quick check (#6 per repository for an optional full check)<br>#14 for the selected repositories<br>Per repository: #6, then #7, then with the Copilot bypass on, #15, then per ruleset #16, #20, #16, #17, and #20 again (#21 after a same-moment change; #18 for organization rulesets and #19 for enterprise rulesets, when ticked) | One `POST` per repository, up to 6 at once, plus one `PUT` per ruleset Copilot is added to |
-| View automations | #5 for the list (optional full check: #6 per repository) | None |
+| View automations | #5 for the list, then #23 for each automation on the page (optional full check: #6 per repository) | None |
+| Run page | #23 for the run picker, then #24 every 10 seconds and the Copilot API's session events every 3 seconds while the run is going | None |
 | Repositories | #14 answers from the background check, rows on screen first | None |
 | Edit | #10<br>#8, #9, and #6 for that repository<br>#4<br>#15 and #16 for the Copilot cloud agent switch<br>#22, #10, #11, then #22 again<br>#17, with #16, #20, and #21 as in Create, when the switch changed | One `PATCH`, plus one `PUT` per ruleset the agent is added to or removed from |
 | Run | Per selected automation: #13 | One `POST` per automation, up to 6 at once |
@@ -129,7 +152,8 @@ The optional **Check every repository** action adds one `GET /agents/repos/{owne
 | Page size | `per_page=100` on every list |
 | Parallel pages | When the first page's `Link` header includes a `last` page, pages 2 through last load in parallel. Otherwise the app follows `next`, reusing only the query string, because GitHub may point it at an ID-based path. [Using pagination](https://docs.github.com/en/enterprise-cloud@latest/rest/using-the-rest-api/using-pagination-in-the-rest-api?apiVersion=2026-03-10) |
 | Request rate | Every request is paced by a shared budget of 12 points a second (a read costs 1 point, a write 5) that can burst to 180 points, so no minute goes over GitHub's [secondary rate limit](https://docs.github.com/en/enterprise-cloud@latest/rest/using-the-rest-api/rate-limits-for-the-rest-api?apiVersion=2026-03-10) of 900 points. Reads settle at 12 a second and writes at 2.4 a second once the burst is spent. When GitHub reports a rate limit, every request waits until it lifts, then picks up at the steady pace. |
-| Full checks | 8 repositories in flight at once, within the same budget |
+| Background reads | Browsers open at most six connections to one server, and every request goes to the local one. Background reads (the repository list, branch protection, full checks, and each list row's latest run) share four of them, so what you're doing, such as following a run, never waits behind a long scan. |
+| Full checks | 4 repositories in flight at once, as background reads within the same budget |
 | Writes | Creates, deletes, and runs go up to 6 at once within the budget, so a batch of about 30 finishes in seconds and bigger ones keep a pace GitHub accepts. Each task touches only its own repository and re-reads it first, so parallel writes can't duplicate anything. |
 | Rate-limit retries | The app waits for `Retry-After`, then the `X-RateLimit-Reset` time, then backs off exponentially starting at one minute, for up to 3 retries |
 | Uncertain results | A network failure or 5xx response on a delete is re-read before any retry, so nothing is deleted twice. A create is re-read but never sent again, since nothing ties an automation to the dropped request; it's reported as unconfirmed. Runs are never retried: an uncertain run is reported as unconfirmed, since a retry could start a second run. |
@@ -150,7 +174,6 @@ GitHub's agent automation API has 19 endpoints. The app uses 10 of them (#5 thro
 | `PUT` | `/agents/repos/{owner}/{repo}/automations/{automation_id}/tags/{tag_id}` | Attaches a tag to an automation | [Attach an automation tag](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#attach-an-automation-tag) |
 | `DELETE` | `/agents/repos/{owner}/{repo}/automations/{automation_id}/tags/{tag_id}` | Detaches a tag from an automation | [Detach an automation tag](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#detach-an-automation-tag) |
 | `GET` | `/agents/repos/{owner}/{repo}/automations/{automation_id}/revisions/{revision_id}` | Gets one revision | [Get an automation revision](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#get-an-automation-revision) |
-| `GET` | `/agents/repos/{owner}/{repo}/automations/{automation_id}/tasks` | Lists the tasks (runs) an automation started | [List tasks for an automation in a repository](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#list-tasks-for-an-automation-in-a-repository) |
 
 To add one of these, see [Adding a GitHub endpoint](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Development#adding-a-github-endpoint).
 

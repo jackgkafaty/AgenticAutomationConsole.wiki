@@ -34,6 +34,10 @@ Keep every `resolved` URL in `package-lock.json` on `https://registry.npmjs.org/
 
 | Suite | Covers |
 | --- | --- |
+| `server/agentSessions.test.ts` | Reading a run's session events: the path and query checks, only GitHub's Copilot API hosts, refusing other pages, methods, and requests without a token before asking GitHub, and smaller pages when a page is too large |
+| `src/api/client.test.ts` | Background reads sharing four connections so other requests go out at once, and a cancelled read giving up its wait |
+| `src/lib/runLog.test.ts` | Turning a session's events into a run's timeline: one step per tool call with its fullest output, the instructions, the agent's messages, problems the run reported, and naming tools by what they did |
+| `src/lib/runState.test.ts` | Choosing the run to show when GitHub lists a finished run before one still going |
 | `server/githubProxy.test.ts` | The route and method allowlist, rejecting path traversal and unexpected queries, the request guards, and never calling GitHub without a token or with a non-JSON body |
 | `src/api/retry.test.ts` | Bulk jobs keep waiting out rate limits, and the backoff when GitHub gives no hint |
 | `src/lib/automationSave.test.ts` | Finding an edit's own revision by its exact time, and what a save at the same moment replaced |

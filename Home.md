@@ -4,6 +4,7 @@ The Agentic Automation Console is a local web app for managing [GitHub Copilot a
 
 - **Overview.** The landing page: the app, and what your token can see in the organization.
 - **View automations.** Every agent automation the API returns for the organization, in one list. Edit one, or run or delete any selection.
+- **Follow runs.** See what Copilot does during a run, step by step, as it happens.
 - **Create automation.** Configure an automation once, then deploy it to one repository or thousands.
 - **Repositories.** Every repository, whether it can hold automations, and its branch protection, with an export to CSV.
 
@@ -11,7 +12,7 @@ The Agentic Automation Console is a local web app for managing [GitHub Copilot a
 
 | Page | What it covers |
 | --- | --- |
-| [What the app does](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/What-the-app-does) | Every screen and flow (connect, overview, view automations with edit, run, and delete, create and mass-deploy, repositories) and the safety checks around each write |
+| [What the app does](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/What-the-app-does) | Every screen and flow (connect, overview, view automations with edit, run, and delete, following a run, create and mass-deploy, repositories) and the safety checks around each write |
 | [API reference](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/API-reference) | Every GitHub REST endpoint the app calls, why and where it calls it, the token permission each needs, and a direct link to GitHub's documentation |
 | [Architecture](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/Architecture) | How the browser app, the local server, and GitHub fit together, including pagination, rate limiting, retries, and security |
 | [User guide](https://github.com/jackgkafaty/AgenticAutomation_CLI/wiki/User-guide) | Tokens, running the app with Docker or Node.js, step-by-step walkthroughs, and troubleshooting |
@@ -19,7 +20,7 @@ The Agentic Automation Console is a local web app for managing [GitHub Copilot a
 
 ## At a glance
 
-- **Live data only.** Everything on screen comes from the GitHub REST API, version `2026-03-10`. The agent automation endpoints are in public preview.
+- **Live data only.** Everything on screen comes from the GitHub REST API, version `2026-03-10`, except a run's activity, which comes from the Copilot API. The agent automation endpoints are in public preview.
 - **Built for scale.** One paginated request lists every automation you created across all repositories. Optional full checks list each repository in parallel, throttled to stay within GitHub's rate limits.
 - **Careful writes.** Writes run one repository at a time. Each repository is checked again right before its write, and every result is reported per repository.
 - **Your token stays on your computer.** The browser keeps it in memory only, and a loopback-only local server forwards an allowlist of routes to `api.github.com`.

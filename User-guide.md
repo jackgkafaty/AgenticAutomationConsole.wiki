@@ -118,7 +118,13 @@ Open **Agent Automation**, or choose **View automations** on Overview. The list 
 
 1. Choose **Run** on a row, or tick rows and choose **Run** in the list header.
 2. Check the list, which groups the selection by name. Optionally add **Context** for this run only.
-3. Choose **Run *N* automations**, then watch each one start. Each result shows the task ID GitHub returned.
+3. Choose **Run *N* automations**, then watch each one start. Each result shows the task ID GitHub returned, and once every run has started, **View run** follows it.
+
+### Follow a run
+
+1. Choose **View run** on a row. An automation with a run going shows **Running** next to its name.
+2. Watch the timeline. New steps appear every few seconds, and the page follows them. Scroll up to read, then choose **Jump to latest** to follow again.
+3. Open a step to see its output. Choose another run in the **Run** picker, or **Open on GitHub** for the run's page there.
 
 ### Delete some
 
@@ -189,5 +195,8 @@ The **Repositories** export (`repositories-<organization>-<date>.csv`) has these
 | A Chrome DevTools issue: *Content Security Policy of your site blocks the use of eval* | Something injected into the page, usually a browser extension, tried to run `eval`. The app never uses it, and its policy blocks it. | Nothing. Check the issue's source location: it points to the extension. |
 | *Copilot doesn’t accept classic personal access tokens.* | Improve prompt needs a token Copilot accepts | Sign in with the token `gh auth token` prints, or a fine-grained token owned by your account with the **Copilot Requests** permission. |
 | *Copilot couldn’t sign in with this token.* or *This token can’t use Copilot.* | GitHub refused the token for Copilot: it's invalid, owned by an organization, missing **Copilot Requests**, or its account has no Copilot access | Same as above. The message includes GitHub's reason. |
+| *Couldn’t read this run’s activity* with *This token can’t read this run’s log* | GitHub's Copilot API refused the token for agent sessions | Sign in with the token `gh auth token` prints. The run's state and **Open on GitHub** still work. |
+| *GitHub is creating this run* on a run page | GitHub creates a run's task in the background after **Run** | Nothing. It appears within moments; the page waits up to 3 minutes. |
+| *Showing the first 64 KB* in a step | The step's output is longer | Choose **See all of it on GitHub**. |
 | You're signed out after a refresh | Tokens are never saved | Connect again. |
 | `npm install` fails with `EALLOWREMOTE` | npm 12 refuses tarballs from your registry's storage host | Run `npm install --allow-remote=all` for that install. |
