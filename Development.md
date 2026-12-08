@@ -47,6 +47,7 @@ Keep every `resolved` URL in `package-lock.json` on `https://registry.npmjs.org/
 | `src/lib/draft.test.ts` | Blocking models the organization's policy disables, spelling out trigger permission changes, making an edit to the latest version setting by setting, and making restrictions again without widening anything |
 | `src/lib/models.test.ts` | Building the model picker from the organization's model policy, using only the names it gives |
 | `src/lib/parsing.test.ts` | Reading the organization from a name or github.com address, and Markdown editor formatting |
+| `src/lib/directCheckSummary.test.ts` | What the list says after checking each repository: every eligible one checked only when each was, failures and early stops named |
 | `src/lib/searchFirstOrder.test.ts` | The order repositories are checked in while your automations load: search matches first, each once |
 | `src/state/protectionQueue.test.ts` | The branch protection check queue: priorities, claims, rechecks, holding background checks, and giving way to other work |
 
