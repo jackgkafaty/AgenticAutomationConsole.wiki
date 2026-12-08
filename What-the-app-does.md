@@ -19,7 +19,7 @@ flowchart TD
 
 ### Log in
 
-The first screen offers **Login with GitHub** and **Login with a token**, in GitHub's own style: the console and GitHub side by side, joined by a dotted line.
+The first screen shows the Copilot head over the console's name in Mona Sans, GitHub's typeface, and what it does, then **Login with GitHub** and **Login with a token** in GitHub's own style. After a few seconds the head says hello with a hop and looks around; picking a way to log in sets it to work for a moment, and then that step comes in, plain, with its own heading. With reduced motion, the head stays still and the step comes in at once.
 
 **Login with GitHub** uses GitHub's device flow, as GitHub CLI does. The console shows a code, one box per character, with how long it stays valid; **Copy code and open GitHub** copies it and opens github.com/login/device, and while you authorize the console there, the dots travel toward GitHub. Once you've authorized it, the console notices on its own, then lists the organizations you belong to, with a filter when there are many and a field for any other organization. Choosing one checks it with GitHub and opens the console. The token GitHub issues lasts eight hours, and the console renews it before then.
 

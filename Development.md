@@ -7,7 +7,7 @@
 | Build and dev server | Vite 8, plus two local plugins: the local server and the CSP injector |
 | Tests | Vitest 5 |
 | Linting | ESLint 10 with `typescript-eslint` and `eslint-plugin-react-hooks` 7 (React Compiler rules) |
-| Icons and type | Primer Octicons, and Primer's system and monospace font stacks |
+| Icons and type | Primer Octicons, and Primer's system and monospace font stacks; [Mona Sans](https://github.com/github/mona-sans) (SIL Open Font License 1.1, from `@fontsource-variable/mona-sans`, self-hosted) for the console's name on the sign-in screen |
 | Markdown preview | `react-markdown` with `remark-gfm`, styled as GitHub renders Markdown |
 | Prompt editor | [CodeMirror 6](https://codemirror.net) (`@codemirror/*` and `@lezer/markdown`) with GitHub-flavored Markdown, in its own chunk that loads with the Create and Edit forms |
 | Copilot | [`@microsoft/copilot-sdk`](https://github.com/microsoft/copilot-sdk), pinned exactly, for prompt improvement. It's the server's only run-time npm package; the browser libraries are `devDependencies`, because the build bundles them |
