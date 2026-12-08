@@ -16,4 +16,7 @@
 **Links**
 
 - [Repository](https://github.com/jackgkafaty/AgenticAutomation_CLI)
+- [Contributing](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/CONTRIBUTING.md)
+- [Security policy](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/SECURITY.md)
+- [Code of conduct](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/CODE_OF_CONDUCT.md)
 - [Agent automations REST API](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10)

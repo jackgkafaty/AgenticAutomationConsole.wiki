@@ -1,3 +1,5 @@
+To contribute, start with [CONTRIBUTING.md](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/CONTRIBUTING.md). It covers bug reports, the project's rules, and the checks to run before a pull request.
+
 ## Stack
 
 | Area | Choice |
