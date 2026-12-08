@@ -82,7 +82,7 @@ The automations list, the Overview summary, and the Create quick check start fro
 | | |
 | --- | --- |
 | Local route | `GET /api/user-automations?type=…`, with the same token and checks as every other request. It holds one of the four connections kept for background reads, so the rest of the app stays responsive. |
-| Requests | `GET https://api.github.com/agents/automations?per_page=100&page={n}&type=…`, 16 at a time. Page 1 goes first; the rest join it once it comes back full, or once it has taken 3 seconds, the sign of a long list. Pages are asked for until one comes back short; the few already asked for past the end come back empty. |
+| Requests | `GET https://api.github.com/agents/automations?per_page=100&page={n}&type=…`, 16 at a time. Page 1 goes first; the rest join it once it comes back full, or once it has taken 3 seconds, the sign of a long list. Pages are asked for until one comes back short; the few already asked for past the end come back empty, and one of those that fails doesn't fail the list. |
 | Response | One JSON object a line as pages arrive, in any order: `{ "page": 3, "automations": […] }`, `{ "waiting": true }` every 15 seconds while GitHub is quiet, then `{ "done": true, "pages": 45 }`, or `{ "error": … }` with GitHub's status, rate limit headers, and message. |
 | Speed | 4,000 automations in about 5½ minutes, the first 1,600 after about 2. The list shows them as they arrive. |
 | Limits | 5 minutes a page, a page that fails with a server error asked for once more, 8 MB a page, and 20,000 automations. The first page that can't be read ends the list, and what came before stays listed. |

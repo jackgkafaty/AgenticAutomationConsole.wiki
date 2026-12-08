@@ -34,7 +34,7 @@ Keep every `resolved` URL in `package-lock.json` on `https://registry.npmjs.org/
 
 | Suite | Covers |
 | --- | --- |
-| `server/userAutomations.test.ts` | Listing your automations: the request checks, pages read several at a time until one comes back short, more pages alongside a slow first page, a refused page passed on with its rate limit headers, and the streamed lines |
+| `server/userAutomations.test.ts` | Listing your automations: the request checks, pages read several at a time until one comes back short, more pages alongside a slow first page, a refused page passed on with its rate limit headers, a failed page past the end ignored, and the streamed lines |
 | `server/agentSessions.test.ts` | Reading a run's session events: the path and query checks, the Copilot API URL keeping the session ID to one path segment, only GitHub's Copilot API hosts, refusing other pages, methods, and requests without a token before asking GitHub, and smaller pages when a page is too large |
 | `src/api/client.test.ts` | Background reads sharing four connections so other requests go out at once, and a cancelled read giving up its wait |
 | `src/lib/runLog.test.ts` | Turning a session's events into a run's timeline: one step per tool call with its fullest output, the instructions, the agent's messages, problems the run reported, and naming tools by what they did |
