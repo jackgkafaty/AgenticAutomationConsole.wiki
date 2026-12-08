@@ -11,7 +11,7 @@ The app talks to the [GitHub REST API](https://docs.github.com/en/enterprise-clo
 | 2 | `GET` | `/orgs/{org}` | Confirms the organization exists and the token can see it, and supplies the name and avatar in the header. | Connect | [Get an organization](https://docs.github.com/en/enterprise-cloud@latest/rest/orgs/orgs?apiVersion=2026-03-10#get-an-organization) |
 | 3 | `GET` | `/orgs/{org}/repos` | Loads every repository in the organization: 100 per page, with pages fetched 4 at a time as [background reads](#how-requests-are-made). Each repository's visibility, archived state, and your permissions decide whether it can host an automation. | Right after connecting. The list feeds the Create repository picker, eligibility, and full checks. | [List organization repositories](https://docs.github.com/en/enterprise-cloud@latest/rest/repos/repos?apiVersion=2026-03-10#list-organization-repositories) |
 | 4 | `GET` | `/orgs/{org}/copilot/model-policies` | Read once, when the organization loads. The model picker offers only the cloud agent models the policy enables, and lists the ones it disables grayed out (unconfigured models, and models that follow a disabled default availability, count as disabled). It sends each model's name exactly as the policy gives it. Choosing a disabled model is blocked. When GitHub doesn't return the policy, such as `404` for an organization whose enterprise sets model policy through enterprise teams, every supported model is listed and a notice quotes GitHub's answer. | Create and Edit (Model section) | [Get model policies for an organization](https://docs.github.com/en/enterprise-cloud@latest/rest/copilot/copilot-model-policy-management?apiVersion=2026-03-10#get-model-policies-for-an-organization) |
-| 5 | `GET` | `/agents/automations` | Lists every automation **you created** across all repositories, personal and shared, in one paginated call with pages fetched 4 at a time. This one call powers the automations list, the Overview summary, and the Create quick check. | Overview, View automations, Create (review) | [List automations for user](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#list-automations-for-user) |
+| 5 | `GET` | `/agents/automations` | Lists every automation **you created** across all repositories, personal and shared. With thousands, GitHub takes close to two minutes a page however few it holds, and doesn't say how many pages there are, so the local server reads 16 pages at once and streams each to the browser as it arrives (see [Listing your automations](#listing-your-automations)). This list powers the automations list, the Overview summary, and the Create quick check, which reuses it once it has loaded. | Overview, View automations, Create (review) | [List automations for user](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#list-automations-for-user) |
 | 6 | `GET` | `/agents/repos/{owner}/{repo}/automations` | Lists one repository's automations: every shared automation, including other people's, plus your personal ones. It serves five uses:<br>• Optional full checks.<br>• The re-check right before each create.<br>• Settling a create the network left uncertain.<br>• Fallback searches.<br>• ID suggestions for the "Other automations" triggers. | View automations, Create, Edit | [List automations for a repository](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#list-automations-for-a-repository) |
 | 7 | `POST` | `/agents/repos/{owner}/{repo}/automations` | Creates the configured automation in each selected repository. | Create (deploy) | [Create an automation for a repository](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#create-an-automation-for-a-repository) |
 | 8 | `GET` | `/agents/repos/{owner}/{repo}/automations/available-triggers` | Lists the triggers GitHub supports for a repository, with each trigger's filter fields. The app builds the trigger picker and its fields from this response. | Create and Edit (Triggers section) | [List available automation triggers for a repository](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#list-available-automation-triggers-for-a-repository) |
@@ -33,7 +33,7 @@ The app talks to the [GitHub REST API](https://docs.github.com/en/enterprise-clo
 | 24 | `GET` | `/agents/repos/{owner}/{repo}/tasks/{task_id}` | Reads one run: its state, branch, page on github.com, and sessions, with each session's model, the AI credits it has used, and its error. Read every 10 seconds while the run is going. Right after **Run**, GitHub may not have created the task yet, so a `404` is tried again every few seconds for up to 3 minutes. | Run page | [Get a task by repo](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-tasks/agent-tasks?apiVersion=2026-03-10#get-a-task-by-repo) |
 | 25 | `GET` | `/user/orgs?per_page=100` | Lists the organizations the signed-in account belongs to, to choose one after logging in with GitHub or when switching organizations. | Log in, Switch organization | [List organizations for the authenticated user](https://docs.github.com/en/enterprise-cloud@latest/rest/orgs/orgs?apiVersion=2026-03-10#list-organizations-for-the-authenticated-user) |
 
-All of these routes, and nothing else, are on the local server's allowlist in [`server/githubProxy.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/githubProxy.ts). The typed functions that call them live in [`src/api/github.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/api/github.ts).
+All of these routes but #5, and nothing else, are on the local server's allowlist in [`server/githubProxy.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/githubProxy.ts). The typed functions that call them live in [`src/api/github.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/api/github.ts). The local server reads #5 itself, below.
 
 ## Copilot, for improving prompts
 
@@ -75,6 +75,19 @@ The run page shows what Copilot does during a run, step by step, from the run's 
 | Tokens | Works with an OAuth token, such as the one `gh auth token` prints. GitHub may refuse other kinds of token for it; the run's state still shows, with a link to the run on GitHub. |
 | Cost | Reading a session isn't a REST request, so it doesn't count against the REST rate limit, and it uses no AI credits |
 
+## Listing your automations
+
+The automations list, the Overview summary, and the Create quick check start from every automation you created (#5). GitHub takes about the same time for a page of that list whether it's asked for alone or alongside others: about 110 seconds at 4,000 automations, for 10 or 100 a page. Read in turn, 4,000 would take over an hour, and a browser can hold only six connections to one server. So the local server reads the pages itself, many at once, and streams them to the browser ([`server/userAutomations.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/userAutomations.ts)).
+
+| | |
+| --- | --- |
+| Local route | `GET /api/user-automations?type=…`, with the same token and checks as every other request. It holds one of the four connections kept for background reads, so the rest of the app stays responsive. |
+| Requests | `GET https://api.github.com/agents/automations?per_page=100&page={n}&type=…`, 16 at a time. Page 1 goes first; the rest join it once it comes back full, or once it has taken 3 seconds, the sign of a long list. Pages are asked for until one comes back short; the few already asked for past the end come back empty. |
+| Response | One JSON object a line as pages arrive, in any order: `{ "page": 3, "automations": […] }`, `{ "waiting": true }` every 15 seconds while GitHub is quiet, then `{ "done": true, "pages": 45 }`, or `{ "error": … }` with GitHub's status, rate limit headers, and message. |
+| Speed | 4,000 automations in about 5½ minutes, the first 1,600 after about 2. The list shows them as they arrive. |
+| Limits | 5 minutes a page, a page that fails with a server error asked for once more, 8 MB a page, and 20,000 automations. The first page that can't be read ends the list, and what came before stays listed. |
+| Meanwhile | From 3 seconds in, the browser also checks the organization's repositories directly (#6), up to six at once (the four connections kept for background reads and the two kept for the page), keeping only automations you created, so yours show within seconds. It stops once GitHub's list is complete. If that list fails, as it can with thousands (GitHub answers `504` when a page takes too long), it goes on through every repository, so the list still completes. |
+
 ## Token permissions per endpoint
 
 | Endpoint | Fine-grained token | Classic token |
@@ -112,7 +125,7 @@ sequenceDiagram
   App->>GH: GET /repos/{owner}/{repo}/branches?protected=true (each repository, in the background)
   Note over App,GH: Create
   App->>GH: GET …/available-triggers, …/available-tools, …/automations (source repository)
-  App->>GH: GET /agents/automations?type=… (quick check)
+  App->>GH: GET /agents/automations?type=… (quick check, unless the list has loaded; 16 pages at a time)
   App->>GH: GET /repos/{owner}/{repo}/branches?protected=true (review: selected repositories)
   loop Each selected repository, up to 6 at once
     App->>GH: GET …/{repo}/automations (re-check)
@@ -123,7 +136,7 @@ sequenceDiagram
     end
   end
   Note over App,GH: View automations
-  App->>GH: GET /agents/automations (list)
+  App->>GH: GET /agents/automations (list, 16 pages at a time, streamed as they arrive)
   App->>GH: GET …/automations/{automation_id}/tasks (each automation on the page: its latest run)
   Note over App,GH: Edit
   App->>GH: GET …/automations/{automation_id}

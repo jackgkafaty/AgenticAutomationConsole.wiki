@@ -128,7 +128,7 @@ Either way, the token stays in the page's memory only. Refreshing the page or ch
 
 ## Work with automations
 
-Open **Agent Automation**, or choose **View automations** on Overview. The list shows the agent automations GitHub returns for the organization: everything you created, in one request. To include shared automations other people created, choose **Check every repository**; its progress also shows in the tab bar. Filter by name or type to find what you need.
+Open **Agent Automation**, or choose **View automations** on Overview. The list shows the agent automations GitHub returns for the organization: everything you created. With thousands, GitHub takes about 2 minutes for each batch, so meanwhile the console checks repositories directly, several at once, and yours start showing within seconds. The line above the list says how long GitHub has taken and how many repositories have been checked, and the count in the tab bar grows; you can filter and act on those already listed. If GitHub's list fails, every repository is checked instead, so the list still completes. To include shared automations other people created, choose **Check every repository**; its progress also shows in the tab bar. Filter by name or type to find what you need.
 
 ### Edit one
 
@@ -190,6 +190,9 @@ The **Repositories** export (`repositories-<organization>-<date>.csv`) has these
 
 | You see | What it means | What to do |
 | --- | --- | --- |
+| **Checking each repository instead**, or **Listed by checking each repository** | GitHub's list of your automations failed, often a `504` when it has thousands and a page takes too long | Nothing: the list completes from each repository's own list. **Try again** asks GitHub for its list again. |
+| *Stopped after N automations*, or *Couldn’t load your automations* | GitHub refused a page of your automations, or took more than five minutes for one | **Try again**. What was already listed stays until then. |
+| *This GitHub API route is not available through the app’s local server* | A page left open while the console was updated asked for something the new version reads another way | Reload the page and log in again. |
 | *GitHub rejected the token. It may be invalid, expired, or revoked.* | `401`: the token doesn't work | Create a new token, then connect again. |
 | *Authorize this token for SAML single sign-on in this organization, then try again.* | The organization enforces SAML SSO | Authorize the token for the organization in your token settings. |
 | *This token’s 5,000 requests for the hour are used up, so GitHub refuses it until …* | `403` with no requests left. A personal access token gets 5,000 an hour, and everything signed in as you, such as GitHub CLI, draws on the same limit, so the token can be used up before you sign in with it. Its scopes are fine. | Sign in after the time shown. |

@@ -21,7 +21,7 @@ The Agentic Automation Console is a local web app for managing [GitHub Copilot a
 ## At a glance
 
 - **Live data only.** Everything on screen comes from the GitHub REST API, version `2026-03-10`, except a run's activity, which comes from the Copilot API. The agent automation endpoints are in public preview.
-- **Built for scale.** One paginated request lists every automation you created across all repositories. Optional full checks list each repository in parallel, throttled to stay within GitHub's rate limits.
+- **Built for scale.** One list holds every automation you created across all repositories, read 16 pages at a time and shown as it arrives, even for thousands. Optional full checks list each repository in parallel, throttled to stay within GitHub's rate limits.
 - **Careful writes.** Writes run one repository at a time. Each repository is checked again right before its write, and every result is reported per repository.
 - **Login with GitHub, or a token.** Log in with GitHub's device flow, as GitHub CLI does, or with a personal access token. The browser keeps the token in memory only, and a loopback-only local server forwards an allowlist of routes to `api.github.com`.
 - **Comfortable to use.** It has light and dark themes and GitHub's fonts, and installs as a progressive web app.

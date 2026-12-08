@@ -77,13 +77,26 @@ The run page reads a run's activity from its agent session, through `GET /api/ag
 | Passed through | Events go to the browser unread, and are never logged or stored. |
 | Shown as text | The browser shows the agent's output as text, and its messages as Markdown without raw HTML, with images as text, so nothing from a run loads remote content. |
 
+## Listing your automations
+
+GitHub's list of the automations you created (`GET /agents/automations`) takes close to two minutes a page once you have thousands, and its pages come back just as fast read together. The local server reads them 16 at a time through `GET /api/user-automations` ([`server/userAutomations.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/server/userAutomations.ts)), with the same loopback, same-origin, app header, and token checks as the GitHub routes, and streams each page to the browser as it arrives. The list fills in as they do, and stays if loading stops.
+
+| Guard | Behavior |
+| --- | --- |
+| Fixed shape | Only `GET`, with at most one `type`, `personal` or `shared`. |
+| GitHub's list only | Every request goes to `https://api.github.com/agents/automations`, with the page and type set by the server. Redirects aren't followed, so the token goes nowhere else. |
+| Limits | 16 pages in flight, 5 minutes and 8 MB a page, and 200 pages. A page that fails with a server error is asked for once more. |
+| Rate limits | A rate limit GitHub reports reaches the browser with its headers, which pauses every request until it lifts. |
+| Kept alive | A `{ "waiting": true }` line every 15 seconds while GitHub is quiet. |
+| Checked directly meanwhile | In the browser, from 3 seconds in, each repository's own list (`GET /agents/repos/{owner}/{repo}/automations`) is read up to six at once, on the four connections kept for background reads and the two kept for the page, and what you created shows at once. It stops when GitHub's list is complete, and goes on through every repository if that list fails. |
+
 ## Request pipeline in the browser
 
 [`src/api/client.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/api/client.ts) sends every request. [`src/api/github.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/api/github.ts) wraps each endpoint in a typed function.
 
 - **Writes the allowlist permits.** `POST`, `PATCH`, and `DELETE` for automations, and `PUT` only for repository, organization, and enterprise rulesets, which the Copilot bypass uses.
 - **Throttle.** Every request is paced by a shared budget of 12 points a second (a read costs 1 point, a write 5) that can burst to 180 points, so no minute goes over GitHub's [secondary rate limit](https://docs.github.com/en/enterprise-cloud@latest/rest/using-the-rest-api/rate-limits-for-the-rest-api?apiVersion=2026-03-10) of 900 points. When GitHub reports a rate limit, every request waits until it lifts, not only the one that hit it, then resumes at the steady pace.
-- **Parallel pagination.** Lists use `per_page=100`. When the first response's `Link` header includes a `last` page, the remaining pages load in parallel: 4 at a time for organization repositories and for automations. Otherwise the client follows `next` links, reusing only their query string, because GitHub can point `next` at an ID-based path.
+- **Parallel pagination.** Lists use `per_page=100`. When the first response's `Link` header includes a `last` page, the remaining pages load in parallel, 4 at a time, as for organization repositories. Your automations' list has no `last` page and is read by the local server instead ([Listing your automations](#listing-your-automations)). Otherwise the client follows `next` links, reusing only their query string, because GitHub can point `next` at an ID-based path.
 - **Background reads.** Browsers open at most six connections to one server, and every request goes to the local one. Reads nobody is waiting on, such as the repository list, the branch protection check, full checks, and each list row's latest run, share four of them, so what you're doing, such as following a run, never waits behind a long scan.
 - **Rate-limit retries.** On a primary or secondary rate limit, the client waits for `Retry-After`, then for `X-RateLimit-Reset`, then backs off exponentially from one minute, up to 15 minutes a wait, for up to 3 retries ([`src/api/retry.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/api/retry.ts)). Create, delete, and run jobs keep waiting for as long as GitHub asks rather than marking a repository failed: a rate-limited request was refused, so nothing was written and sending it again can't duplicate anything. **Stop** ends the wait. While a job runs, a screen wake lock keeps the computer from sleeping.
 - **Errors that say what to do.** API errors keep their status, rate-limit details, SSO header, and accepted permissions, so messages can say what to fix ([`src/api/errors.ts`](https://github.com/jackgkafaty/AgenticAutomation_CLI/blob/main/src/api/errors.ts)).
@@ -95,7 +108,7 @@ Reviews use [`useRepoCheck`](https://github.com/jackgkafaty/AgenticAutomation_CL
 
 | Check | How | Cost |
 | --- | --- | --- |
-| Quick | One paginated `GET /agents/automations`, then filtered by organization, name, and type in the browser | 1 request per 100 automations you created |
+| Quick | `GET /agents/automations`, read 16 pages at a time by the local server and listed as they arrive, then filtered by organization, name, and type in the browser. Create's check reuses the list once it has loaded | 1 request per 100 automations you created |
 | Full (optional) | `GET /agents/repos/{owner}/{repo}/automations` for each eligible repository, 8 in flight at once | 1 request per repository: about 6 minutes for 4,000 repositories at 12 per second |
 
 The quick check returns only automations you created. The full check also finds shared automations other people created. In Create, a failed quick check falls back to the full check automatically. In Edit and Delete, a failed quick check offers **Try again** or the full check instead, so a scan of thousands of repositories never starts unprompted. While a full check runs, the quick results stay on screen, and you can stop it at any time.
@@ -168,13 +181,13 @@ An outcome is uncertain when the connection drops or GitHub returns a `5xx` erro
 
 ## Container
 
-The [container image](https://github.com/jackgkafaty/AgenticAutomation_CLI/tree/main/Container) serves the same production build with a small production server, `Container/server.mjs`, instead of `vite preview`. It loads the app's own local server (`server/githubProxy.ts`, `server/githubSignIn.ts`, `server/copilotPrompt.ts`, and `server/agentSessions.ts`) and security policy (`server/contentSecurityPolicy.ts`), so everything above applies unchanged. The image includes the Copilot SDK with the Copilot runtime for its platform, which runs as the same unprivileged `node` user and works in a temporary folder under `/tmp` that it deletes. Inside the container the server listens on every interface, because a container can't publish a server that listens only on `127.0.0.1`. Publishing it with `-p 127.0.0.1:4173:4173` keeps it reachable only from the computer running it, and the local server still refuses requests not addressed to `localhost` or `127.0.0.1`, as does Vite's host check. A request it can't read, such as one with a malformed URL, gets `400`, and one that fails anywhere gets `500`; neither stops the server for anyone else. The token stays in the browser tab; the container keeps nothing.
+The [container image](https://github.com/jackgkafaty/AgenticAutomation_CLI/tree/main/Container) serves the same production build with a small production server, `Container/server.mjs`, instead of `vite preview`. It loads the app's own local server (`server/githubProxy.ts`, `server/githubSignIn.ts`, `server/copilotPrompt.ts`, `server/agentSessions.ts`, and `server/userAutomations.ts`) and security policy (`server/contentSecurityPolicy.ts`), so everything above applies unchanged. The image includes the Copilot SDK with the Copilot runtime for its platform, which runs as the same unprivileged `node` user and works in a temporary folder under `/tmp` that it deletes. Inside the container the server listens on every interface, because a container can't publish a server that listens only on `127.0.0.1`. Publishing it with `-p 127.0.0.1:4173:4173` keeps it reachable only from the computer running it, and the local server still refuses requests not addressed to `localhost` or `127.0.0.1`, as does Vite's host check. A request it can't read, such as one with a malformed URL, gets `400`, and one that fails anywhere gets `500`; neither stops the server for anyone else. The token stays in the browser tab; the container keeps nothing.
 
 ## Source layout
 
 | Path | Contents |
 | --- | --- |
-| `server/` | Vite plugins: the local server's GitHub proxy, GitHub login, Copilot prompt improvement, and agent session reader, and the CSP injector and anti-framing headers, with tests |
+| `server/` | Vite plugins: the local server's GitHub proxy, GitHub login, Copilot prompt improvement, agent session reader, and list of your automations, and the CSP injector and anti-framing headers, with tests |
 | `src/api/` | HTTP client, typed GitHub endpoint functions, the Copilot prompt improvement call, error classes, retry policy, `Link` header parsing, and API types |
 | `src/state/` | Session context, quick and full checks, the job runner, theme, and PWA install handling |
 | `src/lib/` | Pure logic: drafts and payloads, triggers, tools, models, eligibility, the automation inventory, listbox helpers, and formatting |
