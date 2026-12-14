@@ -11,7 +11,7 @@ Signing in with GitHub uses GitHub's device flow instead (see [Login with GitHub
 | --- | --- | --- | --- | --- | --- |
 | 1 | `GET` | `/user` | Confirms the token works and identifies who is signed in. For classic tokens, the `X-OAuth-Scopes` response header shows which scopes the token has. | Sign in | [Get the authenticated user](https://docs.github.com/en/enterprise-cloud@latest/rest/users/users?apiVersion=2026-03-10#get-the-authenticated-user) |
 | 2 | `GET` | `/orgs/{org}` | Confirms the organization exists and the token can see it, and supplies the name and avatar in the header. | Sign in | [Get an organization](https://docs.github.com/en/enterprise-cloud@latest/rest/orgs/orgs?apiVersion=2026-03-10#get-an-organization) |
-| 3 | `GET` | `/orgs/{org}/repos` | Loads every repository in the organization, 100 per page, 4 pages at a time as [background reads](#how-requests-are-made). Each repository's visibility, archived state, and your permissions determine whether it can host an automation. | Right after signing in. The list feeds the Create repository picker, eligibility, and full checks. | [List organization repositories](https://docs.github.com/en/enterprise-cloud@latest/rest/repos/repos?apiVersion=2026-03-10#list-organization-repositories) |
+| 3 | `GET` | `/orgs/{org}/repos` | Loads every repository in the organization, 100 per page, 4 pages at a time as [background reads](#how-requests-are-made). Each repository's visibility, archived state, and your permissions determine whether it can host an automation. Each repository also carries its custom property values (`custom_properties`), so the console shows them without extra requests. | Right after signing in. The list feeds the Create repository picker, eligibility, and full checks. | [List organization repositories](https://docs.github.com/en/enterprise-cloud@latest/rest/repos/repos?apiVersion=2026-03-10#list-organization-repositories) |
 | 4 | `GET` | `/orgs/{org}/copilot/model-policies` | Read once, when the organization loads. The model picker offers only the Copilot cloud agent models the policy enables, and grays out disabled ones, which can't be chosen. Unconfigured models, and models that follow a disabled default availability, count as disabled. The console sends model names exactly as the policy gives them. See the notes below for a missing policy. | Create and Edit (Model section) | [Get model policies for an organization](https://docs.github.com/en/enterprise-cloud@latest/rest/copilot/copilot-model-policy-management?apiVersion=2026-03-10#get-model-policies-for-an-organization) |
 | 5 | `GET` | `/agents/automations` | Lists only the automations you created, across all repositories, personal and shared. With thousands of automations, GitHub takes close to two minutes a page, however few the page holds, and doesn't report how many pages there are. So the local server reads 16 pages at once and streams each to the browser as it arrives (see [Listing your automations](#listing-your-automations)). | Overview, View automations, Create (review) | [List automations for user](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#list-automations-for-user) |
 | 6 | `GET` | `/agents/repos/{owner}/{repo}/automations` | Lists one repository's shared automations, including other people's, and your personal ones. The console uses it for optional full checks, the re-check right before each create, settling a create the network left uncertain, fallback searches, and ID suggestions for the "Other automations" triggers. | View automations, Create, Edit | [List automations for a repository](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#list-automations-for-a-repository) |
@@ -34,6 +34,11 @@ Signing in with GitHub uses GitHub's device flow instead (see [Login with GitHub
 | 23 | `GET` | `/agents/repos/{owner}/{repo}/automations/{automation_id}/tasks?per_page=10` | Lists an automation's recent runs. GitHub orders runs by last change, and a run in progress doesn't change, so the console reads the newest 10 and shows a run in progress, or else the newest. Rows on the list's current page show **Running** and **View run**, rechecked every 20 seconds during a run. The run picker lists 20, newest first. | View automations, Run page | [List tasks for an automation in a repository](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#list-tasks-for-an-automation-in-a-repository) |
 | 24 | `GET` | `/agents/repos/{owner}/{repo}/tasks/{task_id}` | Reads one run's state, branch, page on github.com, and sessions, with each session's model, the AI credits it has used, and its error. Read every 10 seconds while the run is in progress. Right after **Run**, GitHub may not have created the task yet, so the console retries a `404` every few seconds for up to 3 minutes. | Run page | [Get a task by repo](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-tasks/agent-tasks?apiVersion=2026-03-10#get-a-task-by-repo) |
 | 25 | `GET` | `/user/orgs?per_page=100` | Lists the organizations the signed-in account belongs to, so you can choose one after signing in with GitHub or when switching organizations. | Sign in, Switch organization | [List organizations for the authenticated user](https://docs.github.com/en/enterprise-cloud@latest/rest/orgs/orgs?apiVersion=2026-03-10#list-organizations-for-the-authenticated-user) |
+| 26 | `GET` | `/orgs/{org}/properties/schema` | Lists the organization's custom property definitions: type, default, allowed values, whether each is required, and who can set it. Read when the organization loads and again when **Custom properties** opens, with `If-None-Match`, so an unchanged list comes back as `304`. The filters, columns, and value pickers all use it. | Customizations, Create (repositories and review), Repositories, View automations | [Get all custom properties for an organization](https://docs.github.com/en/enterprise-cloud@latest/rest/orgs/custom-properties?apiVersion=2026-03-10#get-all-custom-properties-for-an-organization) |
+| 27 | `PUT` | `/orgs/{org}/properties/schema/{custom_property_name}` | Creates a property, or saves an edit. GitHub replaces the whole definition, so the console sends every field. | Customizations (property editor) | [Create or update a custom property for an organization](https://docs.github.com/en/enterprise-cloud@latest/rest/orgs/custom-properties?apiVersion=2026-03-10#create-or-update-a-custom-property-for-an-organization) |
+| 28 | `DELETE` | `/orgs/{org}/properties/schema/{custom_property_name}` | Deletes a property, which clears its value on every repository. | Customizations (Delete) | [Remove a custom property for an organization](https://docs.github.com/en/enterprise-cloud@latest/rest/orgs/custom-properties?apiVersion=2026-03-10#remove-a-custom-property-for-an-organization) |
+| 29 | `GET` | `/orgs/{org}/properties/values?per_page=100` | Reads every repository's values again, for changes made outside the console. Only **Refresh values** calls it, since #3 already carries the values. | Set values (**Refresh values**) | [List custom property values for organization repositories](https://docs.github.com/en/enterprise-cloud@latest/rest/orgs/custom-properties?apiVersion=2026-03-10#list-custom-property-values-for-organization-repositories) |
+| 30 | `PATCH` | `/orgs/{org}/properties/values` | Sets or removes values (`null` removes one) on up to 30 repositories per request, three requests at a time (see the notes below). | Set values, Create (custom properties step) | [Create or update custom property values for organization repositories](https://docs.github.com/en/enterprise-cloud@latest/rest/orgs/custom-properties?apiVersion=2026-03-10#create-or-update-custom-property-values-for-organization-repositories) |
 
 Notes on the table:
 
@@ -41,6 +46,7 @@ Notes on the table:
 - Branch protection (#14): the background check waits while fewer than 250 requests of the hourly quota are left. It also pauses while the console checks each repository for your automations (#6), but rows on screen, selected repositories, and exports still go. Results are cached for the session. After you sign in again in the same tab, the console sends `If-None-Match` with the earlier ETag, so unchanged results come back as `304` and don't count against the hourly rate limit.
 - Ruleset history (#20, #21): the console's own version is the one by you, stamped within moments of the write, that holds exactly the list written and stays the newest on both reads after it. A version saved between the one the console read and its own came from someone else at the same moment, and the console's write undid it. The console immediately re-applies whatever that version removed or narrowed (#17) and reports anything it added or widened for review.
 - Automation revisions (#22): the console finds the save's own revision and the version it started from by the exact times GitHub stamped them. It checks any change someone else saved in between, re-applies whatever that change removed or narrowed (#10, #11), and reports its other changes with the fields the save replaced. If the save's own revision can't be found, every revision since the read counts as in between.
+- Custom property values (#30): GitHub applies each request all or nothing. When it rejects a repository by name (`422`, such as *Repository name not found*), the console fails that repository and sends the rest again. Setting a value twice changes nothing, so a request whose outcome is unknown is sent once more. Repositories that already show the new values aren't sent.
 
 The local server's allowlist in [`server/githubProxy.ts`](https://github.com/jackgkafaty/AgenticAutomationConsole/blob/main/server/githubProxy.ts) holds every route in the table above except #5, and nothing else. The typed functions that call them are in [`src/api/github.ts`](https://github.com/jackgkafaty/AgenticAutomationConsole/blob/main/src/api/github.ts). The local server reads #5 itself, as described below.
 
@@ -67,11 +73,11 @@ One feature calls GitHub Copilot instead of the REST API: **Improve prompt with 
 | Local route | github.com request | Purpose |
 | --- | --- | --- |
 | `GET /api/sign-in/github` | None | Reports whether this console has a client ID, so **Login with GitHub** either starts or shows how to set one up |
-| `POST /api/sign-in/github/device` | `POST https://github.com/login/device/code` with the client ID and scopes `repo read:org` | Gets the code to enter at github.com/login/device, valid for 15 minutes |
+| `POST /api/sign-in/github/device` | `POST https://github.com/login/device/code` with the client ID and scopes `repo read:org admin:org` | Gets the code to enter at github.com/login/device, valid for 15 minutes |
 | `POST /api/sign-in/github/token` | `POST https://github.com/login/oauth/access_token` with the device code | Checks whether the code has been entered and the console authorized, at the interval GitHub sets (5 seconds, plus 5 more each time GitHub signals to slow down) |
 | `POST /api/sign-in/github/refresh` | `POST https://github.com/login/oauth/access_token` with `grant_type=refresh_token` | Renews the token, which lasts eight hours, when the next request comes within five minutes of its expiry. Tokens from the device flow renew without a client secret. [Refreshing an access token](https://docs.github.com/en/enterprise-cloud@latest/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#refreshing-an-access-token-with-a-refresh-token) |
 
-The token and refresh token go to the browser, which keeps them in memory, like a pasted token. The token works like a classic token with the `repo` and `read:org` scopes, so the classic token permissions below apply to it.
+The token and refresh token go to the browser, which keeps them in memory, like a pasted token. The token works like a classic token with the `repo`, `read:org`, and `admin:org` scopes, so the classic token permissions below apply to it. GitHub requires `admin:org` to change custom properties.
 
 ## Copilot API, for following runs
 
@@ -119,9 +125,12 @@ The automations list, the Overview summary, and the Create quick check start fro
 | Organization rulesets (#18) | **Organization Administration: write**, used by an organization owner | `admin:org` |
 | Enterprise rulesets (#19) | Not supported; use a classic token | `admin:enterprise`, as an enterprise owner |
 | Ruleset history and versions (#20, #21) | The same as writing that ruleset: **Administration** for a repository's, **Organization Administration** for an organization's | The same as writing that ruleset |
+| Custom property reads (#26, #29) | **Organization Custom properties: read**, as an organization member | `read:org` |
+| Custom property definitions (#27, #28) | **Organization Custom properties: admin**, used by an organization owner | `admin:org`, as an organization owner |
+| Custom property values (#30) | **Organization Custom properties: write** or **admin**, used by an organization owner | `admin:org`, as an organization owner |
 | A run's activity, from the Copilot API | Not documented by GitHub; an OAuth token works | Not documented by GitHub |
 
-If the organization uses SAML single sign-on, authorize the token for it. The model policy is optional. When GitHub doesn't return it, the console keeps working with GitHub's published model list and quotes GitHub's response.
+If the organization uses SAML single sign-on, authorize the token for it. The model policy is optional. When GitHub doesn't return it, the console keeps working with GitHub's published model list and quotes GitHub's response. Without `admin:org`, GitHub answers a custom property change with `404` rather than `403`, so the console checks the token's scopes up front and turns off the buttons that would fail.
 
 ## When each call happens
 
@@ -137,6 +146,7 @@ sequenceDiagram
   App->>GH: GET /orgs/{org}/repos (all pages, 4 at a time)
   App->>GH: GET /orgs/{org}/copilot/model-policies
   App->>GH: GET /repos/{owner}/{repo}/branches?protected=true (each repository, in the background)
+  App->>GH: GET /orgs/{org}/properties/schema (If-None-Match)
   Note over App,GH: Create
   App->>GH: GET …/available-triggers, …/available-tools, …/automations (source repository)
   App->>GH: GET /agents/automations?type=… (quick check, 16 pages at a time, unless the list has loaded)
@@ -147,6 +157,11 @@ sequenceDiagram
     opt Copilot cloud agent bypass on
       App->>GH: GET /repos/{owner}/{repo}/rulesets (branch rulesets)
       App->>GH: GET …/rulesets/{ruleset_id}, then …/history, GET and PUT back to back, then …/history twice, a second apart (each ruleset without Copilot cloud agent yet, repeated to re-apply a removal someone else made at that moment)
+    end
+  end
+  opt Custom properties picked
+    loop Up to 30 repositories per request, 3 requests at a time
+      App->>GH: PATCH /orgs/{org}/properties/values
     end
   end
   Note over App,GH: View automations
@@ -168,6 +183,13 @@ sequenceDiagram
     App->>GH: GET …/automations/{automation_id} (confirm)
     App->>GH: DELETE …/automations/{automation_id}
   end
+  Note over App,GH: Customizations
+  App->>GH: GET /orgs/{org}/properties/schema (If-None-Match, when Custom properties opens)
+  App->>GH: PUT or DELETE /orgs/{org}/properties/schema/{custom_property_name}
+  loop Set values, up to 30 repositories per request, 3 requests at a time
+    App->>GH: PATCH /orgs/{org}/properties/values
+  end
+  App->>GH: GET /orgs/{org}/properties/values (Refresh values)
 ```
 
 The optional **Check every repository** action adds one `GET /agents/repos/{owner}/{repo}/automations` per eligible repository. It's needed only to include shared automations that other people created, because [List automations for user](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10#list-automations-for-user) returns only automations the caller created.
@@ -176,14 +198,16 @@ The optional **Check every repository** action adds one `GET /agents/repos/{owne
 
 | Flow | Calls, in order | Writes |
 | --- | --- | --- |
-| Sign in | With GitHub: the device flow, then #1 and #25, then #2 for the chosen organization. With a token: #1, #2. Then #3 in the background, and #14 for every repository, 4 at a time | None |
-| Create | #8, #9, and #6 for the source repository<br>#4<br>#5 for the quick check (#6 per repository for an optional full check)<br>#14 for the selected repositories<br>Per repository: #6, then #7, then, with the Copilot cloud agent bypass on, #15, then per ruleset #16, #20, #16, #17, and #20 again (#21 after a same-moment change; #18 for organization rulesets and #19 for enterprise rulesets, when selected) | One `POST` per repository, up to 6 at once, plus one `PUT` per ruleset Copilot cloud agent is added to |
+| Sign in | With GitHub: the device flow, then #1 and #25, then #2 for the chosen organization. With a token: #1, #2. Then #3 in the background, #26 once, and #14 for every repository, 4 at a time | None |
+| Create | #8, #9, and #6 for the source repository<br>#4<br>#5 for the quick check (#6 per repository for an optional full check)<br>#14 for the selected repositories<br>Per repository: #6, then #7, then, with the Copilot cloud agent bypass on, #15, then per ruleset #16, #20, #16, #17, and #20 again (#21 after a same-moment change; #18 for organization rulesets and #19 for enterprise rulesets, when selected)<br>With custom properties picked: #30 after the creates, for every repository that has the automation | One `POST` per repository, up to 6 at once, plus one `PUT` per ruleset Copilot cloud agent is added to, and one `PATCH` per 30 repositories when custom properties are picked |
 | View automations | #5 for the list, then #23 for each automation on the page (optional full check: #6 per repository) | None |
 | Run page | #23 for the run picker, then #24 every 10 seconds and the Copilot API's session events every 3 seconds while the run is in progress | None |
 | Repositories | #14 results from the background check, rows on screen first | None |
 | Edit | #10<br>#8, #9, and #6 for that repository<br>#4<br>#15 and #16 for the Copilot cloud agent switch<br>#22, #10, #11, then #22 again<br>#17, with #16, #20, and #21 as in Create, when the switch changed | One `PATCH`, plus one `PUT` per ruleset Copilot cloud agent is added to or removed from. More only to re-apply what someone else removed at the same moment |
 | Run | Per selected automation: #13 | One `POST` per automation, up to 6 at once |
 | Delete | Per selected automation: #10, then #12 | One `DELETE` per automation, up to 6 at once |
+| Custom properties | #26 when the page opens<br>#27 to create or save a property, #28 to delete one | One `PUT` or `DELETE` per property |
+| Set values | #30 per 30 repositories, 3 requests at a time<br>#29 for **Refresh values** | One `PATCH` per 30 repositories |
 
 ## How requests are made
 
@@ -196,9 +220,9 @@ The optional **Check every repository** action adds one `GET /agents/repos/{owne
 | Request rate | A shared budget of 12 points a second paces every request (a read costs 1 point, a write 5) and can burst to 180 points, so no minute goes over GitHub's [secondary rate limit](https://docs.github.com/en/enterprise-cloud@latest/rest/using-the-rest-api/rate-limits-for-the-rest-api?apiVersion=2026-03-10) of 900 points. Once the burst is spent, reads settle at 12 a second and writes at 2.4 a second. |
 | Background reads | Browsers open at most six connections to one server, and every request goes to the local server. Background reads (the repository list, branch protection, full checks, and each list row's latest run) share four of them, so what you're doing, such as following a run, never waits behind a long scan. |
 | Full checks | 4 repositories in flight at once, as background reads within the same budget |
-| Writes | Creates, deletes, and runs go up to 6 at once within the budget, so a batch of about 30 finishes in seconds and bigger ones keep a pace GitHub accepts. Each write touches only its own repository and re-reads it first, so parallel writes can't duplicate anything. |
+| Writes | Creates, deletes, and runs go up to 6 at once within the budget, so a batch of about 30 finishes in seconds and bigger ones keep a pace GitHub accepts. Each write touches only its own repository and re-reads it first, so parallel writes can't duplicate anything. Custom property values work differently: one request sets up to 30 repositories, three requests at a time, within the same budget. |
 | Rate-limit retries | When GitHub reports a rate limit, every request waits until it lifts, then resumes at the steady pace. The console waits for `Retry-After` when present, otherwise until the `X-RateLimit-Reset` time, otherwise it backs off exponentially starting at one minute. It retries up to 3 times. |
-| Uncertain results | After a network failure or 5xx response, the console re-reads the automation before retrying a delete, so nothing is deleted twice. It re-checks a create but never resends it, since nothing ties an automation to the dropped request. It never retries a run, since a retry could start a second run. The console reports an uncertain create or run as unconfirmed. |
+| Uncertain results | After a network failure or 5xx response, the console re-reads the automation before retrying a delete, so nothing is deleted twice. It re-checks a create but never resends it, since nothing ties an automation to the dropped request. It never retries a run, since a retry could start a second run. The console reports an uncertain create or run as unconfirmed. A custom property request is sent once more, since setting the same values again changes nothing. |
 | Review pauses | A `422`, or a `403` that includes `X-Accepted-GitHub-Permissions`, pauses a bulk run so you can stop or continue |
 | Stops | A `401` stops a bulk run, because every later request would fail the same way |
 

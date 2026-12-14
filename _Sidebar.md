@@ -9,6 +9,7 @@
 - [Architecture](https://github.com/jackgkafaty/AgenticAutomationConsole/wiki/Architecture)
 - [User guide](https://github.com/jackgkafaty/AgenticAutomationConsole/wiki/User-guide)
   - [Run with Docker](https://github.com/jackgkafaty/AgenticAutomationConsole/wiki/User-guide#with-docker)
+  - [Custom properties](https://github.com/jackgkafaty/AgenticAutomationConsole/wiki/User-guide#manage-custom-properties)
   - [Troubleshooting](https://github.com/jackgkafaty/AgenticAutomationConsole/wiki/User-guide#troubleshooting)
 - [Development](https://github.com/jackgkafaty/AgenticAutomationConsole/wiki/Development)
   - [Container image](https://github.com/jackgkafaty/AgenticAutomationConsole/wiki/Development#container-image)

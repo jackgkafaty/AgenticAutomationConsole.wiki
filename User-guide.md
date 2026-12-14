@@ -15,11 +15,12 @@ You need a token only for **Login with a token**, not for **Login with GitHub**.
 2. Set **Resource owner** to the organization.
 3. Under **Repository access**, choose the repositories you'll manage, or **All repositories**.
 4. Under **Repository permissions**, set **Agent tasks** to **Read and write**. GitHub includes **Metadata: Read** automatically. For the **Branch protection** column, also set **Contents** to **Read-only**. To let Copilot bypass rulesets while deploying, set **Administration** to **Read and write**.
-5. Generate the token and copy it.
+5. To manage custom properties, set **Custom properties** to **Admin** under **Organization permissions**.
+6. Generate the token and copy it.
 
 ### Classic personal access token
 
-Grant the `repo` scope.
+Grant the `repo` scope. To manage custom properties, also grant `admin:org`.
 
 ### For Improve prompt with GitHub Copilot
 
@@ -99,7 +100,7 @@ A console with no client ID shows these steps when you choose **Login with GitHu
 2. Choose **Copy code and open GitHub**. GitHub's device page opens with the code already copied. Paste it, then choose **Authorize Agentic Automation Console**. The console detects the authorization within a few seconds, so there's nothing to copy back.
 3. Choose one of your organizations, or enter another by name or github.com address. The console checks it, then opens **Overview**.
 
-**Login with GitHub** requests the `repo` and `read:org` scopes, as a classic token with `repo` would have. The token GitHub issues lasts eight hours, and the console renews it in the background before then. If an organization restricts third-party apps, an organization owner has to approve **Agentic Automation Console** once, under **Third-party access** in the organization's settings.
+**Login with GitHub** requests the `repo`, `read:org`, and `admin:org` scopes. The first two give it what a classic token with `repo` has, and GitHub requires `admin:org` to change custom properties. If you signed in with an earlier version of the console, GitHub asks you to approve `admin:org` the next time. The token GitHub issues lasts eight hours, and the console renews it in the background before then. If an organization restricts third-party apps, an organization owner has to approve **Agentic Automation Console** once, under **Third-party access** in the organization's settings.
 
 ### Login with a token
 
@@ -121,21 +122,23 @@ Either way, the token stays only in the page's memory. Refreshing the page or ch
    - **Permissions.** Choose tools, who can start event-triggered runs, and whether continuous history is on. Each tool group has a **Select all** at the right of its heading (**Clear** once they're all selected).
 
    Choose **Choose repositories**. The page highlights any problems and scrolls to the first one.
-3. **Repositories.** Search, filter, and select repositories, 50 per page. To target only protected repositories, set **Branch protection** to **Yes** next to the search box. To deploy everywhere, choose **Select all *N* eligible**, then **Continue**.
+3. **Repositories.** Search, filter, and select repositories, 50 per page. To target only protected repositories, set **Branch protection** to **Yes** next to the search box. To target repositories by a custom property value, use **Property**, and pick which properties show in the table with **Columns**. To deploy everywhere, choose **Select all *N* eligible**, then **Continue**.
 4. **Review.** The plan marks each repository **Will create**, **Already exists**, or **Blocked**:
    - To include shared automations other people created, choose **Check every repository now**.
    - Expand **Prompt** or **API request** to see exactly what will be sent.
    - **Branch protection** shows whether the selected repositories have it. Choose **Recheck** to query GitHub again for just those repositories, for example after you add a ruleset. If any have branch protection, turn on **Add Copilot cloud agent to the bypass list** so Copilot can push its branches there. Check **Also change organization rulesets** or **Also change enterprise rulesets** only if you mean to exempt Copilot everywhere those rulesets apply.
+   - **Custom properties**, after **Branch protection**, sets custom property values on the repositories you deploy to. Every property starts at **No change**. Pick a value, or **Unset**, for each one to change.
 5. **Deploy.** Watch the progress bar and results ledger fill in.
    - **Pause** stops after the current repository. **Stop** ends the run.
    - If GitHub rejects the configuration, the run pauses so you can **Stop** or **Continue with the rest**.
    - Choose **Download report (CSV)** when the run ends.
+   - If you picked custom properties, the console sets them once the automations are deployed, on every repository that has the automation, including those where it already existed. That step has its own progress and **Download report (CSV)**.
    - Back on the list, the automations you just created are already there, and the rest of the list isn't loaded again.
    - **Large runs.** Each repository uses about 6 of the 900 points a minute GitHub allows (a check before the write, then the write), so the console creates about 120 automations a minute. That's about 35 minutes for 4,000 repositories. GitHub also limits how much content an account creates, generally to about 80 requests a minute and 500 an hour. If GitHub applies that limit to automations, the run waits each time and takes hours instead, but no repository fails because of it. Keep the tab open, because the token exists only there, and visible, because browsers slow down background tabs. The console keeps the screen awake during the run.
 
 ## Work with automations
 
-Open **Agent Automation**, or choose **View automations** on **Overview**. The list shows what GitHub returns for the organization, which is every automation you created. Filter by name or type to find what you need.
+Open **Agent Automation**, or choose **View automations** on **Overview**. The list shows what GitHub returns for the organization, which is every automation you created. Filter by name or type, or choose **Property** next to the search box to show only repositories with a given custom property value.
 
 With thousands of automations, GitHub takes about 2 minutes for each batch. Meanwhile, the console checks repositories directly, several at once, so yours start showing within seconds. A progress bar above the list shows how many of yours have been found and how many repositories have been checked. Once every repository is listed, it also shows about how long is left at the current pace. The count in the tab bar grows too, and you can filter and act on the automations already listed.
 
@@ -175,8 +178,44 @@ To see how runs went, or to pick up a change made elsewhere, without reloading e
 ## Export the repository list
 
 1. Open **Agent Automation**, then **Repositories** in the sidebar.
-2. Narrow the list if you like: search, choose **All**, **Eligible**, or **Not eligible**, and set **Branch protection** to **Yes** or **No**.
-3. Choose **Export CSV**, above the list on the right. The export includes every repository the filters show, on every page. Branch protection comes from the check that starts when you sign in. If it's still running, the file downloads as soon as it finishes, or you can choose **Cancel**.
+2. Narrow the list if you like: search, choose **All**, **Eligible**, or **Not eligible**, set **Branch protection** to **Yes** or **No**, or filter by a custom property with **Property**.
+3. Choose **Export CSV**, above the list on the right. The export includes every repository the filters show, on every page, with a column for each custom property any of them has a value for. Branch protection comes from the check that starts when you sign in. If it's still running, the file downloads as soon as it finishes, or you can choose **Cancel**.
+
+## Manage custom properties
+
+Custom properties are metadata an organization defines for its repositories, such as an owner or how critical a repository is. Rulesets can target repositories by their values. Open **Customizations** in the tab bar to manage them.
+
+Changing custom properties takes the `admin:org` scope, or **Custom properties: Admin** on a fine-grained token. Without it, both pages say so at the top, and the buttons that would change something are turned off.
+
+### Create or edit a property
+
+1. On **Custom properties**, choose **New property**, or **Edit** on a property's row.
+2. Fill in the form, which follows GitHub's own:
+   - **Name.** Letters, numbers, and `_ - $ #`, up to 75 characters. It can't be changed later.
+   - **Type.** **Text**, **Single select**, **Multi select**, **True or false**, or **URL**. The select types need their allowed values, up to 200. Text can have a pattern (RE2 syntax) that values must match.
+   - **Allow repository actors to set this property** lets people and apps with the repository's custom properties permission set its value there.
+   - **Require this property for all repositories** needs a default value, which every repository without its own value shows. **Require explicit values** makes anyone who sets properties, creates a repository, or transfers one choose a value.
+3. Choose **Create property** or **Save property**. GitHub replaces the whole definition on every save.
+
+Properties your enterprise defines say **Managed by your enterprise**. You can set their values here, but not edit them.
+
+### Set values on many repositories
+
+1. Choose **Set values** in the sidebar, or **Set values** on a property's row, which puts that property first.
+2. Narrow the list if you like: search by name, filter by a value (or **Not set**) with **Property**, and pick which properties show as columns with **Columns**.
+3. Select repositories, or choose **Select all *N***, then **Edit properties**. For one repository, choose **Edit** on its row instead.
+4. Every property starts at **No change**, showing what the selected repositories hold now. Pick a new value for each property to change, or **Unset** to remove the value so the default shows. The footer says how many repositories will change, how many already match, and how many requests that takes.
+5. Choose **Apply to *N* repositories**, then watch the progress. The console sends up to 30 repositories per request, three requests at a time. Repositories that already have the new values show as skipped. Choose **Download report (CSV)** when it ends.
+
+The values come with the repository list the console loads when you sign in. To pick up changes made elsewhere, choose **Refresh values**.
+
+### Delete a property
+
+Choose **Delete** on its row, type the property's name, then choose **Delete property**. This removes the property and clears its value on every repository.
+
+### Export values
+
+On **Custom properties**, choose **Export values**. The CSV has a row for each repository and a column for each property.
 
 ## Reports
 
@@ -190,6 +229,8 @@ Create, Run, and Delete each produce a CSV report with these columns:
 | Details | What happened, in plain language |
 | Automation ID | The created, existing, or deleted automation's ID. Run reports a **Task ID** instead. |
 
+Setting custom properties, on **Set values** or in Create, produces a CSV report with **Repository**, **Result**, **Details**, and a column for each property set, holding the value written or **Unset**.
+
 The **Repositories** export (`repositories-<organization>-<date>.csv`) has these columns:
 
 | Column | Contents |
@@ -197,11 +238,12 @@ The **Repositories** export (`repositories-<organization>-<date>.csv`) has these
 | Repository | `owner/name` |
 | Description | The repository's description |
 | Visibility | **Public**, **Private**, or **Internal** |
-| Your access | Your role in the repository, as in the table |
+| Your access | Your role in the repository |
 | Last push | The time of the last push, in UTC (ISO 8601) |
 | Branch protection | **Yes**, **No**, or **Unknown** when the token can't read the repository's branches |
 | Eligibility | **Eligible**, or why the repository can't hold automations |
 | URL | The repository's address on GitHub |
+| One column per custom property | The repository's value. A property gets a column when any exported repository has a value for it. |
 
 ## Troubleshooting
 
@@ -217,6 +259,11 @@ The **Repositories** export (`repositories-<organization>-<date>.csv`) has these
 | *This token’s 5,000 requests for the hour are used up, so GitHub refuses it until …* | `403` with no requests left. A personal access token gets 5,000 an hour, shared with everything signed in as you, such as GitHub CLI, so the token can be used up before you sign in with it. Its scopes are fine. | Sign in after the time shown. |
 | *GitHub asked for fewer requests at once. Wait …, then try again.* | GitHub's secondary rate limit, for example while another console tab signed in as you is busy | Wait the time shown, then try again. |
 | *The token is missing permissions: …* | `403` with the permissions the endpoint accepts | Add the listed permission, usually **Agent tasks: Read and write**. |
+| *This sign-in can’t change custom properties* on **Customizations** | The token doesn't have the `admin:org` scope, which GitHub requires to change custom properties | Sign out, then use **Login with GitHub**, which asks for it, or a token with `admin:org` (classic) or **Custom properties: Admin** (fine-grained). |
+| *This sign-in doesn’t have the admin:org scope GitHub requires to change custom properties.* | `404` on a custom property change. GitHub answers `404` rather than `403` when the scope is missing. | The same as the row above. |
+| *GitHub refused the change. Only organization owners, or people granted custom property permissions in the organization, can change custom properties.* | The account isn't allowed to change the organization's custom properties | Ask an organization owner to make the change, or to give you a role that can. |
+| A custom property change fails on one repository with *Repository name not found* | The repository was renamed, transferred, or deleted after the list loaded. GitHub refuses the whole request, so the console sends the other repositories again without it. | Nothing for the others. Sign in again to load the current repository list. |
+| **Already shows these values.** in a custom property report | The repository already had every value you picked, so no request was sent for it | Nothing. |
 | *Not found. This token can’t access the repository, or automations aren’t available in it.* | `404` on an automation endpoint | Give the token access to the repository, and check that automations are enabled there. |
 | *GitHub rejected the request: …* | `422`: GitHub refused the configuration | Read GitHub's message. It usually names the field, such as a trigger filter, model, or tool. |
 | *Waiting for GitHub’s rate limit* | GitHub asked the console to slow down | Nothing. The run resumes on its own when GitHub allows it. |

@@ -52,6 +52,9 @@ Keep every `resolved` URL in `package-lock.json` on `https://registry.npmjs.org/
 | `src/lib/directCheckSummary.test.ts` | What the list says after checking each repository: reporting every eligible repository as checked only when each one was, and naming failures and early stops |
 | `src/lib/searchFirstOrder.test.ts` | The order in which repositories are checked while your automations load: search matches first, and each repository once |
 | `src/state/protectionQueue.test.ts` | The branch protection check queue: priorities, claims, rechecks, holding background checks, and giving way to other work |
+| `src/lib/customProperties.test.ts` | Custom properties: name rules, checking values against the property before anything is sent, skipping repositories that already show a value (an inherited default or a reordered multi select included), the values a repository shows after a write, and naming the repository GitHub rejected |
+| `src/pages/customizations/plan.test.ts` | Setting values in batches: repositories started together go 30 to a request, those already set send nothing, and a rejected repository fails alone while the rest of its batch is sent again |
+| `src/pages/create/plan.test.ts` | Which repositories the create flow sets custom properties on: the ones that have the automation after the deploy, never the failed, unconfirmed, or blocked ones |
 
 Tests never use made-up GitHub data or a stand-in GitHub. They test logic through pure functions with minimal inputs. Check flows that call GitHub in the running console, signed in to your organization.
 
@@ -66,11 +69,12 @@ npm run typecheck && npm run lint && npm test && npm run build
 - **Live data only.** The console shows only what GitHub returns. Don't add sample or mock data to it.
 - **Start from the API's automation list.** Flows that act on existing automations start from `GET /agents/automations`, never from a repository picker. They offer the per-repository scan only as an explicit option, for shared automations other people created.
 - **Theme tokens for every color.** In components, use `var(--cp-*)` custom properties from `src/styles/_tokens.scss`, and never hard-code colors. Check every UI change in both themes. Add `?scoutTheme=light` or `?scoutTheme=dark` to the URL to force one.
-- **One dropdown component.** Use `Dropdown` from `src/components/ui/Dropdown.tsx` for single-select controls, with `ListOption[]` options inside a `Field`. Don't use native `<select>`.
+- **One dropdown component.** Use `Dropdown` from `src/components/ui/Dropdown.tsx` for single-select controls, with `ListOption[]` options inside a `Field`, and its `multiple` mode for checkbox lists such as **Columns**. It works inside dialogs too. Don't use native `<select>`.
+- **Green for the main action.** Page actions, exports, and bulk actions use the primary (green) button, such as **New property**, **Export CSV**, and **Run** on a selection. Row actions use the default button, and deletes use the danger button.
 - **Effects get a block body.** A custom ESLint rule rejects expression-bodied `useEffect`, `useLayoutEffect`, and `useInsertionEffect` callbacks, because React calls whatever an effect returns as its cleanup. Also avoid calling `setState` synchronously inside an effect body; the React Compiler rules flag it.
 - **Erasable TypeScript only.** `erasableSyntaxOnly` rules out `enum` and constructor parameter properties.
 - **Thin components.** Put pure logic in `src/lib/` or a flow's `plan.ts`, with tests next to it.
-- **Write paths never write twice.** Every bulk write rechecks state right before it writes and settles an uncertain outcome with a fresh read. A delete may retry once, but a create or a run is never sent again, and the console claims nothing it can't tie to its own request. Keep these properties for any new write.
+- **Write paths never write twice.** Every bulk write rechecks state right before it writes and settles an uncertain outcome with a fresh read. A delete may retry once, but a create or a run is never sent again, and the console claims nothing it can't tell came from its own request. Custom property values are the one exception, since setting the same values twice changes nothing: a request whose outcome is unknown is sent once more. Keep these properties for any new write.
 
 ## Adding a GitHub endpoint
 
@@ -84,7 +88,7 @@ npm run typecheck && npm run lint && npm test && npm run build
 `npm run build` writes a static site to `dist/` with relative asset paths:
 
 - `index.html`, with a strict Content Security Policy injected after `<meta charset>`. The build computes the hash of the inline theme script.
-- Hashed JavaScript and CSS files. The prompt editor is a separate chunk (`PromptEditor-*.js`), so it isn't part of the console's first load.
+- Hashed JavaScript and CSS files. The prompt editor is a separate chunk (`PromptEditor-*.js`), so it isn't part of the console's first load. So are the Customizations pages and the create flow's review panel, which keeps the main bundle under Vite's 800 kB warning.
 - `manifest.webmanifest` and the icons from `public/`.
 
 ## Container image

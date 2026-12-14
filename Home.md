@@ -1,12 +1,13 @@
 > **Educational content:** The console is provided “as is” for educational purposes. It isn’t an official GitHub application, GitHub doesn’t support it, and you use it at your own risk. For GitHub’s official documentation, pricing, and offerings, see [GitHub Docs](https://docs.github.com).
 
-The Agentic Automation Console is a local web app for managing [GitHub Copilot agent automations](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10) across an organization's repositories. It looks like GitHub, in light and dark themes, and has five parts:
+The Agentic Automation Console is a local web app for managing [GitHub Copilot agent automations](https://docs.github.com/en/enterprise-cloud@latest/rest/agent-automations/agent-automations?apiVersion=2026-03-10) across an organization's repositories. It looks like GitHub, in light and dark themes, and has six parts:
 
 - **Overview.** The landing page: what the console does, and what your token can see in the organization.
 - **View automations.** Every agent automation the API returns for the organization, in one list. Edit one, or run or delete any selection.
 - **Follow runs.** What Copilot does during a run, step by step, as it happens.
 - **Create automation.** Configure an automation once, then deploy it to one repository or thousands.
-- **Repositories.** Every repository, whether it can hold automations, and its branch protection, with an export to CSV.
+- **Repositories.** Every repository, whether it can hold automations, its branch protection, and the custom properties you pick as columns, with an export to CSV.
+- **Customizations.** Define the organization's custom properties, and set their values on many repositories at once.
 
 ## Pages
 
@@ -22,7 +23,7 @@ The Agentic Automation Console is a local web app for managing [GitHub Copilot a
 
 - **Live data only.** Everything on screen comes from the GitHub REST API, version `2026-03-10`, except a run's activity, which comes from the Copilot API. The agent automation endpoints are in public preview.
 - **Built for scale.** The list of automations you created loads 16 pages at a time and shows them as they arrive, even with thousands. An optional full check lists each repository in parallel, paced to stay within GitHub's rate limits.
-- **Careful writes.** Each write goes to one repository, up to 6 at once. Each repository is checked again right before its write, and every result is reported per repository.
+- **Careful writes.** Each automation write goes to one repository, up to 6 at once, and each repository is checked again right before its write. Custom property values go 30 repositories per request. Every result is reported per repository.
 - **Login with GitHub, or a token.** Sign in with GitHub's device flow, as GitHub CLI does, or with a personal access token. The browser keeps the token in memory only, and a local server that listens only on `127.0.0.1` forwards an allowlist of routes to `api.github.com`.
 - **Looks like GitHub.** Light and dark themes and GitHub's fonts, and it installs as a progressive web app.
 

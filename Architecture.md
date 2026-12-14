@@ -119,15 +119,17 @@ The quick check returns only automations the user created. The full check also f
 
 ## Pages and navigation
 
-[`Workspace`](https://github.com/jackgkafaty/AgenticAutomationConsole/blob/main/src/pages/Workspace.tsx) is the signed-in shell: GitHub's header, the **Overview** and **Agent Automation** tabs, the collapsible Agent Automation sidebar (**View automations** and **Repositories**), and the current page. Pages are state, not URLs. [`AutomationsPage`](https://github.com/jackgkafaty/AgenticAutomationConsole/blob/main/src/pages/AutomationsPage.tsx) is the hub. Create opens from its **New automation** button, and Edit, Run, and Delete open from its rows or its selection, then return to it. The list's filters and selection survive the round trip.
+[`Workspace`](https://github.com/jackgkafaty/AgenticAutomationConsole/blob/main/src/pages/Workspace.tsx) is the signed-in shell: GitHub's header, the **Overview**, **Agent Automation**, and **Customizations** tabs, each tab's collapsible sidebar (**View automations** and **Repositories**; **Custom properties** and **Set values**), and the current page. Pages are state, not URLs. The Customizations pages load on demand, as their own chunk. [`AutomationsPage`](https://github.com/jackgkafaty/AgenticAutomationConsole/blob/main/src/pages/AutomationsPage.tsx) is the hub. Create opens from its **New automation** button, and Edit, Run, and Delete open from its rows or its selection, then return to it. The list's filters and selection survive the round trip.
 
 `Workspace` also owns the automation list, [`useAutomationInventory`](https://github.com/jackgkafaty/AgenticAutomationConsole/blob/main/src/state/useAutomationInventory.ts), so the hub, the Overview summary, and the tab bar share one copy. Saved edits, deletions, and deploys update the list in place, without requesting the whole list from GitHub again. A deploy hands back the user's automations that it created or found already there, as GitHub returned them.
+
+[`SessionProvider`](https://github.com/jackgkafaty/AgenticAutomationConsole/blob/main/src/state/SessionProvider.tsx) also holds the organization's custom property definitions ([`usePropertyStore`](https://github.com/jackgkafaty/AgenticAutomationConsole/blob/main/src/state/usePropertyStore.ts)), read when the organization loads, with an ETag. Property values ride on the repository list, so the filters, columns, and grids read them from there. After a write, the store updates those repositories in place, and **Refresh values** reads every value again, 100 repositories a page.
 
 Only **Reload list** loads the list again. It reruns the quick pass, or, once every repository has been checked, checks every repository again. In that case, each repository's automations stay listed until that repository has been checked again, and **Stop checking** returns to the list as it was. [`ScanStatus`](https://github.com/jackgkafaty/AgenticAutomationConsole/blob/main/src/pages/ScanStatus.tsx) shows repository loading and the full check's progress in the tab bar on every page.
 
 ## Bulk writes: the job runner
 
-[`useJobRunner`](https://github.com/jackgkafaty/AgenticAutomationConsole/blob/main/src/state/useJobRunner.ts) runs Create, Run, and Delete as a queue of tasks, one per repository for Create and one per selected automation for Run and Delete:
+[`useJobRunner`](https://github.com/jackgkafaty/AgenticAutomationConsole/blob/main/src/state/useJobRunner.ts) runs Create, Run, Delete, and custom property values as a queue of tasks: one per repository for Create and for property values, and one per selected automation for Run and Delete:
 
 ```mermaid
 stateDiagram-v2
@@ -143,7 +145,7 @@ stateDiagram-v2
   stopped --> [*]
 ```
 
-- The runner sends up to 6 creates, deletes, or runs at once, paced by the client's point budget.
+- The runner sends up to 6 creates, deletes, or runs at once, paced by the client's point budget. Property value tasks run 90 at a time, gathered into requests of up to 30 repositories, three requests at a time.
 - **Pause** and a review pause hold back the next task. Tasks already in flight finish first.
 - **Stop** cancels waits and pending tasks, but never a write that's already in flight. No create or bypass list write starts after that, and a write that already landed is still reported.
 - Once the user continues past a review pause, later rejections in the same run don't pause it again.
@@ -157,6 +159,7 @@ Each write task has its own safeguards:
 | Delete ([`src/pages/delete/plan.ts`](https://github.com/jackgkafaty/AgenticAutomationConsole/blob/main/src/pages/delete/plan.ts)) | Gets the automation by ID and skips it if its name or type changed. A `404` means it was already deleted. | Gets it by ID again. It counts as deleted on a `404`, and otherwise retries once. |
 | Run ([`src/pages/run/plan.ts`](https://github.com/jackgkafaty/AgenticAutomationConsole/blob/main/src/pages/run/plan.ts)) | Sends one manual run with the optional context. A `409` (usage limit reached) stops the batch. | Reported as **Unconfirmed** and never retried, since a retry could start a second run. |
 | Edit | Sends only the changed fields in one `PATCH`. | Shows the error, and the user can save again. |
+| Set property values ([`src/pages/customizations/plan.ts`](https://github.com/jackgkafaty/AgenticAutomationConsole/blob/main/src/pages/customizations/plan.ts)) | Records repositories that already show the new values as skipped, without a request. Tasks that start together go out as one request for up to 30 repositories. GitHub applies it all or nothing, so when it names a repository it rejected (`422`), that one fails and the rest are sent again. A `403` or `404` stops the batch, since every request would fail the same way. | Sends the request once more, since setting the same values twice changes nothing. A second uncertain outcome is reported as **Unconfirmed**. |
 
 An outcome is uncertain when the connection drops or GitHub returns a `5xx` error.
 
@@ -210,10 +213,10 @@ A request the server can't read, such as one with a malformed URL, gets `400`, a
 | --- | --- |
 | `server/` | Vite plugins, with tests: the local server's GitHub proxy, GitHub sign-in, Copilot prompt improvement, agent session reader, and list of the user's automations, plus the CSP injector and anti-framing headers |
 | `src/api/` | HTTP client, typed GitHub endpoint functions, the Copilot prompt improvement call, error classes, retry policy, `Link` header parsing, and API types |
-| `src/state/` | Session context, quick and full checks, the job runner, theme, and PWA install handling |
-| `src/lib/` | Pure logic: drafts and payloads, triggers, tools, models, eligibility, the automation inventory, listbox helpers, and formatting |
-| `src/pages/` | Sign-in (`connect/`), the signed-in shell (header, tabs, sidebar), Overview, the automations hub, Repositories, the run page, and the Create, Edit, Run, and Delete flows, with each flow's planning logic |
-| `src/components/` | UI building blocks (`ui/`), the automation form (`automation/`), the repository picker (`repos/`), and run progress and ledgers (`run/`) |
+| `src/state/` | Session context, quick and full checks, the job runner, custom property definitions and the columns chosen for them, theme, and PWA install handling |
+| `src/lib/` | Pure logic: drafts and payloads, triggers, tools, models, eligibility, the automation inventory, custom properties, listbox helpers, and formatting |
+| `src/pages/` | Sign-in (`connect/`), the signed-in shell (header, tabs, sidebar), Overview, the automations hub, Repositories, the run page, Customizations (`customizations/`), and the Create, Edit, Run, and Delete flows, with each flow's planning logic |
+| `src/components/` | UI building blocks (`ui/`), the automation form (`automation/`), custom property inputs, filters, and labels (`properties/`), the repository picker (`repos/`), and run progress and ledgers (`run/`) |
 | `src/styles/` | Theme tokens with GitHub Primer's light and dark values, Sass mixins, and global styles |
 | `public/` | Favicon, PWA manifest, and icons |
 | `scripts/` | Icon generator (Node built-ins only) |
